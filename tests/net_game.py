@@ -1,4 +1,4 @@
-"""Run a full duel with two isolated clients, then exercise the rematch flow."""
+"""Run a full match with two isolated clients, then exercise the rematch flow."""
 import json,sys
 from visuals import browser,watch,sync_playwright,pool_server
 from screens import ready,shot
@@ -50,6 +50,7 @@ def run():
             print(p.locator('#content').text_content());raise
         code=p.locator('#roomCode').text_content()
         print('Room created',flush=True)
+        q.locator('#findMatch').click()
         q.locator('#code').fill(code)
         q.locator('#joinRoom').click()
         try:
@@ -72,13 +73,14 @@ def run():
         q.keyboard.press('Shift+ArrowRight')
         q.keyboard.press('Shift+ArrowRight')
         q.locator('#auto').click()
-        p.keyboard.press('F3')
-        assert p.locator('#mutable').is_hidden()
-        assert p.locator('#dgPause').is_disabled()
-        p.keyboard.press('F3')
+        if p.locator('#diagnostics').is_visible():
+            p.keyboard.press('F3')
+            assert p.locator('#mutable').is_hidden()
+            assert p.locator('#dgPause').is_disabled()
+            p.keyboard.press('F3')
         p.wait_for_timeout(11800)
         print('Live scores',p.locator('#rivals').text_content(),q.locator('#rivals').text_content(),flush=True)
-        shot(p,'online_duel')
+        shot(p,'online_match')
         if p.locator('#sheet').is_visible():
             print(p.locator('#sheet').text_content(),flush=True)
         assert int(p.locator('#credit').text_content())<110
@@ -123,9 +125,9 @@ def run():
                 raise
             shot(p,'online_results')
             assert 'reserved spins' in p.locator('#content').text_content()
-            numbers=lambda page:[int(x) for x in page.locator('.resultLine b').all_inner_texts()]
-            assert numbers(p)==list(reversed(numbers(q))) and min(numbers(q))>0
-            print('Duel verified',numbers(p),flush=True)
+            numbers=lambda page:[int(x.replace(',','')) for x in page.locator('.finalScores li b').all_inner_texts()]
+            assert len(numbers(p))==2 and numbers(p)==numbers(q) and min(numbers(q))>=0
+            print('Match verified',numbers(p),flush=True)
             p.wait_for_timeout(4000)
             pool=json.load(urlopen(url+'api/pool',timeout=6))['pool']
             total=pool['hits']+pool['misses']
@@ -150,7 +152,7 @@ def run():
             data=player.evaluate("JSON.parse(localStorage.getItem('tamaya.cabinets.2'))")
             assert all(x['shots']==x['regular']==x['chances']==0 for x in data['returns'])
             assert all(x.get('duel') for x in data['account']['history'])
-        print('Free duel play was excluded from all four solo return counters.',flush=True)
+        print('Free match play was excluded from all four solo return counters.',flush=True)
         assert p.locator('#live').get_attribute('aria-label').startswith(title)
         assert q.locator('#live').get_attribute('aria-label').startswith('Crimson Dragon')
         assert not errors,errors

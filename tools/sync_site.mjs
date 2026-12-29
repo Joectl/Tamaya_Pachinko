@@ -24,7 +24,7 @@ function collect(folder=''){
         html=html.replace(from,to);
       };
       change('<title>Tamaya • Pachinko</title>',`<title>Tamaya Pachinko • Play online</title>
-<meta name="description" content="Play four free Japanese-style pachinko machines in your browser. Share live JP and EXJP jackpots or challenge a friend to a 60-second duel. Virtual balls only.">`);
+<meta name="description" content="Play four free Japanese-style pachinko machines in your browser. Share live JP and EXJP jackpots or host an online match for 2–8 players. Virtual balls only.">`);
       change('maximum-scale=1, ','');
       change('connect-src \'self\' https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site https://0.peerjs.com wss://0.peerjs.com','connect-src \'self\' https://0.peerjs.com wss://0.peerjs.com');
       change('<link rel="stylesheet" href="reserve.css">','<link rel="stylesheet" href="reserve.css">\n<link rel="stylesheet" href="browser.css">');
@@ -37,7 +37,7 @@ function collect(folder=''){
     }
     if(rel==='online.mjs')bytes=Buffer.from(bytes.toString('utf8').replace(
       'This browser does not support WebRTC. A current Windows WebView2 runtime is required.',
-      'This browser could not start a duel. Open the game in a current browser that supports WebRTC.'));
+      'This browser could not start a match. Open the game in a current browser that supports WebRTC.'));
     files.set(rel,bytes);
   }
 }

@@ -1,289 +1,202 @@
-import {Race} from './race.mjs';
 import {MACHINES} from './machines.mjs';
 import {icon} from './icons.mjs';
-import {rulesVersion as protocol} from './progressive.mjs';
+import {MATCH_PROTOCOL,prefix,cleanName,MatchRoom} from './match-room.mjs';
+import {DEFAULT_RULES,MAX_PLAYERS,validRules,clockText,LIMITS} from './race.mjs';
 
-const idPrefix='tamaya-pachi-v'+protocol+'-';
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const $=id=>document.getElementById(id);
 const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const roomCode=()=>Array.from({length:8},()=>chars[rnd()%32]).join('');
 const printable=x=>x.slice(0,4)+'-'+x.slice(4);
-const cleanName=v=>Array.from(String(v).replace(/[^\p{L}\p{N} ._'\-]/gu,'').trim()).slice(0,16).join('');
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const netFailure='The room service could not be reached. Check your internet connection, or play solo while the service is unavailable.';
+const netFailure='The room service could not be reached. Check your connection or try again later.';
 const messages={
-  'peer-unavailable':'No room answered that code. Check the code and ask the host to keep their room open.',
+  'peer-unavailable':'No room answered that code. Check the code and make sure everyone uses version 1.9.0.',
   'unavailable-id':'That room code is already taken. Please create another room.',
   'browser-incompatible':'This browser does not support WebRTC. A current Windows WebView2 runtime is required.',
   'webrtc':'The peer connection failed. One of the networks may block WebRTC.',
   'network':netFailure,'server-error':netFailure,'socket-error':netFailure,'socket-closed':netFailure
 };
-
+const warning='<p class="problem" id="formError" role="alert" hidden></p>';
 function summary(i){
   const m=MACHINES[i];
   return '<div class="guideHero" style="--row:'+(i*100/3)+'%"><span>'+m.kind+'</span><b>'+m.name+'</b></div>';
 }
-export class Online{
-  constructor(api){
-    this.api=api;
-    this.mode='closed';
-    this.role='';this.race=null;this.offset=0;
-    this.peer=null;this.connection=null;this.ping=0;this.generation=0;
-    this.stats={me:0,other:0,draw:0};
-  }
+function controls(r){
+  const field=(id,label,unit,n,min,max)=>'<label>'+label+'<span><input type="number" id="'+id+'" min="'+min+'" max="'+max+'" step="1" inputmode="numeric" required value="'+n+'"><small>'+unit+'</small></span></label>';
+  return '<div class="matchFields">'+field('traySize','Starting tray','balls',r.tray,LIMITS.minTray,LIMITS.maxTray)+
+    field('matchTime','Match length','seconds',r.seconds,LIMITS.minSeconds,LIMITS.maxSeconds)+'</div>';
+}
+function readRules(){
+  const rules={tray:$('traySize').valueAsNumber,seconds:$('matchTime').valueAsNumber};
+  if(validRules(rules))return rules;
+  $('formError').textContent='Use whole numbers from 1 to 9,999 balls and 10 to 1,800 seconds.';
+  $('formError').hidden=false;
+  (!$('traySize').checkValidity()?$('traySize'):$('matchTime')).focus();
+}
+const ruleLine=rules=>'<span>'+rules.tray.toLocaleString('en-US')+(rules.tray===1?' ball':' balls')+' each</span><span>'+clockText(rules.seconds)+'</span>';
+const note='<p class="fine">Share your code only with people you trust. WebRTC shares display names and launch inputs. Direct connections can reveal your network address.</p>';
+
+export class Online extends MatchRoom{
   menu(){
-    this.leave();
-    this.mode='menu';
-    const p=this.api.prefs, i=this.api.index();
-    this.api.modal('Two players','Online duel',
-      summary(i)+
-      '<p>Win more balls than your opponent in <strong>60 seconds</strong>. You both get the same board, 120 shots and a fresh tray.</p>'+
+    this.leave();this.mode='menu';
+    const p=this.api.prefs;
+    this.api.modal('2–'+MAX_PLAYERS+' players','Online match',
+      '<div class="matchMenu">'+summary(this.api.index())+
+      '<p>Win the most balls to take first place. Match shots are free. JP and EXJP awards go to your solo tray.</p>'+
       '<label class="nameForm">Display name<input id="nickname" type="text" value="'+esc(p.name)+'" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Player"></label>'+
-      '<button id="makeRoom" class="action">'+icon('online')+'Create room</button>'+
-      '<div class="groupTitle">Have a code?</div>'+
-      '<div class="buttonRow"><input id="code" type="text" autocapitalize="characters" autocomplete="off" aria-label="Room code" placeholder="Room code" maxlength="12" spellcheck="false" style="flex:1.65;text-transform:uppercase"><button id="joinRoom" class="secondary">Join room</button></div>'+
-      '<p class="problem" id="formError" hidden></p>'+
-      '<p class="fine">Share a code with someone you trust. PeerJS connects the two devices over WebRTC. Your display name, connection details and game inputs are shared for the duel. Solo progress stays separate.</p>',
-      ()=>this.leave());
+      '<div class="roomTabs tabbar"><button id="newMatch" aria-pressed="true">Create</button><button id="findMatch" aria-pressed="false">Join with code</button></div>'+
+      '<div class="roomAction" id="hostFields">'+controls(this.rules||DEFAULT_RULES)+
+      '<button id="makeRoom" class="action">'+icon('online')+'Create room</button></div>'+
+      '<div class="roomAction" id="guestFields" hidden><label class="nameForm">Room code<input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX" maxlength="12" spellcheck="false"></label>'+
+      '<button id="joinRoom" class="action">Join room</button></div>'+warning+note+'</div>',()=>this.leave());
+    const tab=joining=>{
+      $('newMatch').setAttribute('aria-pressed',String(!joining));$('findMatch').setAttribute('aria-pressed',String(joining));
+      $('formError').hidden=true;$('hostFields').hidden=joining;$('guestFields').hidden=!joining;
+      if(joining)$('code').focus();
+    };
+    $('newMatch').onclick=()=>tab(false);$('findMatch').onclick=()=>tab(true);
     $('makeRoom').onclick=()=>this.connect('host');
     $('joinRoom').onclick=()=>this.connect('guest');
     $('code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();this.connect('guest')}};
   }
   connect(role){
     if(this.mode!=='menu')return;
-    const code=role==='host'?roomCode():$('code').value.toUpperCase().replace(/[\s-]/g,'');
+    const host=role==='host',rules=host?readRules():DEFAULT_RULES;
+    if(!rules)return;
+    const code=host?roomCode():$('code').value.toUpperCase().replace(/[\s-]/g,'');
     if(code.length!==8||Array.from(code).some(k=>!chars.includes(k))){
-      $('formError').textContent='Enter the eight characters shown in the host’s room.';$('formError').hidden=false;$('code').focus();return;
+      $('formError').textContent='Enter the eight characters shown in the owner’s room.';$('formError').hidden=false;$('code').focus();return;
     }
+    const name=cleanName($('nickname').value);
+    this.api.prefs.name=name;this.api.savePrefs();
+    this.setup(role,name||(host?'Host':'Guest'),this.api.index(),rules);
     this.code=code;
-    this.index=this.api.index();
-    this.role=role;
-    this.me=cleanName($('nickname').value)||(role==='host'?'Host':'Guest');
-    this.api.prefs.name=cleanName($('nickname').value);this.api.savePrefs();
-    this.stats={me:0,other:0,draw:0};
-    this.other='';this.mode='connecting';
-    this.ready=false;this.guestReady=false;this.synced=false;this.ping=0;
-    this.api.modal('Online duel',role==='host'?'Creating room':'Joining room',
+    this.api.modal('Online match',host?'Creating room':'Joining room',
       '<p class="waitRow">Connecting to the room service…</p><button id="abort" class="secondary">Cancel</button>',()=>this.leave());
     $('abort').onclick=()=>this.menu();
     if(!window.Peer){this.fail(messages['browser-incompatible']);return}
     const g=++this.generation;
     let peer;
     try{
-      const id=idPrefix+(role==='host'?code:'player-'+roomCode()+roomCode());
+      const id=prefix+(host?code:'player-'+roomCode()+roomCode());
       peer=new window.Peer(id,{secure:true,host:'0.peerjs.com',port:443,path:'/',debug:0});
     }catch{this.fail(netFailure);return}
     this.peer=peer;
     this.timeout=setTimeout(()=>{if(g===this.generation)this.fail(netFailure)},21000);
-    const isCurrent=()=>g===this.generation;
+    const current=()=>g===this.generation;
     peer.on('open',()=>{
-      if(!isCurrent())return;
-      clearTimeout(this.timeout);
-      if(role==='host'){
-        this.mode='waiting';this.lobby();
-      }else{
+      if(!current()||this.mode!=='connecting')return;
+      this.opened();
+      if(!host){
         const status=document.querySelector('#content .waitRow');
         if(status)status.textContent='Looking for '+printable(code)+'…';
-        this.attach(peer.connect(idPrefix+code,{reliable:true,serialization:'json',metadata:{game:'tamaya',version:protocol}}));
+        try{this.attach(peer.connect(prefix+code,{reliable:true,serialization:'json',metadata:{game:'tamaya',version:MATCH_PROTOCOL}}))}
+        catch{this.fail(messages.webrtc)}
       }
     });
     peer.on('connection',c=>{
-      if(!isCurrent()||this.role!=='host'||this.connection||c.metadata?.game!=='tamaya'||c.metadata?.version!==protocol){
-        c.on('open',()=>{try{c.send({t:'full'});setTimeout(()=>c.close(),250)}catch{c.close()}});return;
-      }
+      if(!current()||!host){c.close();return}
       this.attach(c);
     });
     peer.on('call',c=>c.close());
     peer.on('error',err=>{
-      if(!isCurrent()||this.connection?.open)return;
+      if(!current()||[...this.links.values()].some(link=>link.joined))return;
       this.fail(messages[err.type]||'The room could not connect. Please try a new room.');
     });
     peer.on('disconnected',()=>{
-      if(isCurrent()&&!this.connection?.open)this.fail(netFailure);
+      if(!current())return;
+      if(!this.links.size){this.fail(netFailure);return}
+      if(host)try{peer.reconnect()}catch{}
     });
   }
-  attach(channel){
-    if(!channel){this.fail(netFailure);return}
-    this.connection=channel;
-    const g=this.generation;
-    const active=()=>g===this.generation && this.connection===channel;
-    clearTimeout(this.timeout);
-    this.timeout=setTimeout(()=>{if(active())this.fail('The other player did not answer. Check the invite code or try a network that allows WebRTC.')},24000);
-    channel.on('open',()=>{
-      if(!active())return;
-      this.send({t:'hello',version:protocol,role:this.role,name:this.me,board:this.index});
-      this.lastData=performance.now();
-      this.connectionStarted=performance.now();
-      this.pingLoop=setInterval(()=>{
-        if(!active())return;
-        if(performance.now()-this.lastData>30000){this.fail('The other player stopped responding.');return}
-        this.probe();
-      },2400);
-      this.probe();
-    });
-    channel.on('data',m=>{
-      if(!active())return;
-      if(!m||typeof m!=='object'||typeof m.t!=='string'||m.t.length>12)return;
-      this.lastData=performance.now();
-      try{this.receive(m)}catch(e){this.fail(e.message||'The duel could not be verified.')}
-    });
-    channel.on('close',()=>{if(active())this.fail('The other player left the room.')});
-    channel.on('error',()=>{if(active())this.fail(messages.webrtc)});
+  render(){
+    if(this.editing)return;
+    if(this.mode==='lobby')this.lobby();
+    if(this.mode==='results')this.results();
   }
-  probe(){
-    this.probeAt=performance.now();this.send({t:'ping',at:this.probeAt});
-  }
-  send(m){
-    if(this.connection?.open){
-      try{this.connection.send(m)}catch{this.fail('The other player disconnected.')}
-    }
-  }
-  receive(m){
-    if(m.t==='full'){this.fail('That room is full. Only two players can join a duel.');return}
-    if(m.t==='hello'&&!this.other){
-      if(m.version!==protocol||typeof m.name!=='string'||m.name.length>40||!['host','guest'].includes(m.role)||
-         m.role===this.role||!Number.isInteger(m.board)||!MACHINES[m.board])throw Error('The other player has a different version of Tamaya.');
-      clearTimeout(this.timeout);
-      this.other=cleanName(m.name)||'Player';
-      if(this.role==='guest')this.index=m.board;
-      this.mode='lobby';this.lobby();this.probe();return;
-    }
-    if(m.t==='ping'&&Number.isFinite(m.at)){this.send({t:'pong',at:m.at,clock:performance.now()});return}
-    if(m.t==='pong'&&this.probeAt===m.at&&Number.isFinite(m.clock)){
-      const now=performance.now();
-      this.ping=Math.round(now-m.at);this.offset=m.clock-(m.at+now)/2;
-      if(!this.synced){
-        this.synced=true;
-        if(this.mode==='lobby')this.lobby();
-      }
-      if($('ping'))$('ping').textContent=this.ping+' ms';
-      return;
-    }
-    if(!this.other)return;
-    if(m.t==='ready'&&this.role==='host'&&(this.mode==='lobby'||this.mode==='results')){
-      this.guestReady=m.yes===true;
-      if(this.mode==='lobby')this.lobby();else this.results();
-      return;
-    }
-    if(m.t==='go'&&this.role==='guest'&&this.ready&&(this.mode==='lobby'||this.mode==='results')){
-      if(!Number.isInteger(m.seed)||m.seed<0||m.seed>4294967295||!Number.isFinite(m.when)||
-         m.when>performance.now()+7500||m.when<performance.now()-3000)throw Error('Room timing was out of sync. Create a new room.');
-      this.begin(m.seed,m.when);return;
-    }
-    if(this.mode==='race'&&(m.t==='frames'||m.t==='tally')){
-      this.race.receive(m,performance.now());
-      this.checkEnd();
-    }
+  edit(){
+    if(!this.host||this.mode!=='lobby')return;
+    this.editing=true;
+    this.api.modal('Room owner','Match settings',summary(this.index)+controls(this.rules)+warning+
+      '<p class="fine">Everyone starts with the same tray. Saving asks all guests to ready up again.</p>'+
+      '<div class="buttonRow"><button id="undoEdit" class="secondary">Cancel</button><button id="saveRules" class="action">Save settings</button></div>',
+      ()=>{this.editing=false;this.render()});
+    $('undoEdit').onclick=()=>{this.editing=false;this.render()};
+    $('saveRules').onclick=()=>{
+      const rules=readRules();if(!rules)return;
+      this.editing=false;this.changeRules(rules);
+    };
   }
   lobby(){
-    const waiting=!this.other;
-    const host=this.role==='host';
-    const info=waiting?'<p class="waitRow">Waiting for a second player…</p>':
-      '<div class="guest"><span>'+esc(this.other)+'</span><b class="ok">'+(host?(this.guestReady?'Ready':'Connected'):'Host')+'</b></div>'+
-      '<p class="fine">Peer connection · <span id="ping">'+this.ping+' ms</span></p>';
-    this.api.modal('Online duel',waiting?'Invite a friend':'Room connected',
-      summary(this.index)+
+    const waiting=this.members.length===1;
+    const rows=this.members.map(p=>'<li><span class="seatNumber">'+(p.id+1)+'</span><bdi>'+esc(p.name)+(p.id===this.id?' (you)':'')+'</bdi>'+
+      '<small class="'+(p.ready?'ok':'')+'">'+(p.id===0?'Owner':p.ready?'Ready':'Waiting')+'</small>'+
+      (this.host&&p.id!==0?'<button class="removeSeat" data-seat="'+p.id+'" aria-label="Remove '+esc(p.name)+'" title="Remove player">'+icon('close')+'</button>':'')+'</li>').join('');
+    this.api.modal('Online match · '+this.members.length+' / '+MAX_PLAYERS+' players','Match lobby',
+      '<div class="matchMenu">'+summary(this.index)+
+      '<div class="roomRules">'+ruleLine(this.rules)+(this.host?'<button id="editRules" class="textAction">Edit settings</button>':'')+'</div>'+
       '<div class="invite"><span class="code" id="roomCode">'+printable(this.code)+'</span><button id="copyCode" class="smButton">'+icon('copy')+'Copy</button></div>'+
-      (waiting?'<p>Send this code to a friend. Ask them to choose <strong>Play online</strong> and enter it under <strong>Join room</strong>.</p>':'')+info+
+      '<ol class="seatList">'+rows+'</ol>'+
+      (waiting?'<p class="waitRow">Share the code with up to seven friends. Choose Online match → Join with code.</p>':
+      '<p class="fine">'+(this.host?'Start when every guest is ready. Players cannot join mid-match.':
+        this.synced?'Ready up to accept the owner’s settings. Connection · '+this.ping+' ms':'Synchronizing clocks…')+'</p>')+
       '<div class="buttonRow"><button class="secondary" id="leaveRoom">Leave room</button>'+
-      (!waiting?'<button class="action" id="readyNow" '+(!this.synced||host&&!this.guestReady?'disabled':'')+'>'+(host?(this.guestReady?'Start duel':'Waiting…'):this.ready?'Cancel ready':'Ready')+'</button>':'')+'</div>'+
-      (!waiting?'<p class="fine">'+(host?'Start once your opponent is ready.':'The host can start once you mark yourself ready.')+' The duel runs in real time, even if you change windows.</p>':''),
-      ()=>this.leave());
+      '<button class="action" id="readyNow" '+(!this.synced||this.host&&!this.canStart?'disabled':'')+'>'+
+      (this.host?'Start match':this.me.ready?'Cancel ready':'Ready')+'</button></div></div>',()=>this.leave());
     $('copyCode').onclick=async()=>{
       const el=$('copyCode');
       try{await navigator.clipboard.writeText(printable(this.code));el.innerHTML=icon('check')+'Copied'}
       catch{
+        if(!el.isConnected)return;
         const range=document.createRange();range.selectNodeContents($('roomCode'));
         const selection=getSelection();selection.removeAllRanges();selection.addRange(range);el.textContent='Ctrl+C';
       }
     };
+    if(this.host){
+      $('editRules').onclick=()=>this.edit();
+      for(const btn of document.querySelectorAll('[data-seat]'))btn.onclick=()=>{
+        const link=this.links.get(Number(btn.dataset.seat));if(!link)return;
+        this.lost(link,'Removed by owner');
+      };
+    }
     $('leaveRoom').onclick=()=>{this.api.hide();this.leave()};
-    if(!waiting)$('readyNow').onclick=()=>this.readyClick();
-  }
-  readyClick(){
-    if(!this.synced)return;
-    if(this.role==='host'){
-      if(!this.guestReady)return;
-      const seed=rnd(),start=performance.now()+3400;
-      this.send({t:'go',seed,when:start+this.offset});
-      this.begin(seed,start);
-    }else{
-      this.ready=!this.ready;
-      this.send({t:'ready',yes:this.ready});
-      this.mode==='lobby'?this.lobby():this.results();
-    }
-  }
-  begin(seed,start){
-    this.ready=this.guestReady=false;this.mode='race';
-    this.api.hide();
-    this.race=new Race(this.index,seed,start,m=>this.send(m),this.api.event);
-    this.race.lastTime=performance.now();
-    this.api.enter(this.race,this.me,this.other);
-    clearInterval(this.backup);
-    this.backup=setInterval(()=>{
-      if(document.hidden&&this.mode==='race')this.step(false,50);
-    },230);
-  }
-  step(firing,power){
-    if(this.mode!=='race')return;
-    const now=performance.now();
-    this.race.advance(now,firing,power,this.api.dragonBonus?.());
-    if(this.race && now-this.race.start>92000){
-      this.fail('The other device did not finish the round in time.');return;
-    }
-    this.checkEnd();
-  }
-  checkEnd(){
-    if(this.mode!=='race'||!this.race.completed)return;
-    clearInterval(this.backup);
-    this.mode='results';
-    const a=this.race.mine.prizes,b=this.race.other.prizes;
-    this.stats[a===b?'draw':a>b?'me':'other']++;
-    this.results();
+    $('readyNow').onclick=()=>this.readyClick();
   }
   results(){
-    const host=this.role==='host',r=this.race, m=r.mine, n=r.other;
-    const title=m.prizes===n.prizes?'A draw':m.prizes>n.prizes?'You won!':'Opponent wins';
-    const line=(s,name)=>'<div class="resultLine"><span>'+esc(name)+'<br><small class="fine">'+s.shots+' shots · '+s.jackpots+(s.jackpots===1?' bonus':' bonuses')+'</small></span><b>'+s.prizes+'</b></div>';
-    this.api.modal('Verified duel · '+MACHINES[this.index].name,title,
-      line(m,this.me+' (you)')+line(n,this.other)+
-      '<p>Series &nbsp; <strong>'+this.stats.me+' – '+this.stats.other+'</strong>'+(this.stats.draw?' · '+this.stats.draw+' tied':'')+'</p>'+
-      '<p class="fine">Both devices replayed the shots and agreed on the scores, including all catches and reserved spins. JP and EXJP Chance awards go to your solo tray.</p>'+
-      '<div class="buttonRow"><button class="secondary" id="done">Leave room</button><button class="action" id="again" '+(host&&!this.guestReady?'disabled':'')+'>'+(host?(this.guestReady?'Start rematch':'Waiting…'):this.ready?'Cancel ready':'Rematch')+'</button></div>',()=>this.leave());
+    const top=this.final.filter(p=>p.rank===1);
+    const title=top.length>1?'Tied for first':top[0].id===this.id?'You won!':top[0].name+' wins';
+    const rows=this.final.map(p=>{
+      const member=this.members.find(x=>x.id===p.id);
+      const status=!member?'Left':member.id===0?'Owner':member.ready?'Ready':'';
+      return '<li class="'+(p.rank===1?'leader':'')+'"><span class="seatNumber">'+(p.rank||'–')+'</span><span><bdi>'+esc(p.name)+(p.id===this.id?' (you)':'')+'</bdi>'+
+        '<small>'+p.shots+(p.shots===1?' shot':' shots')+' · '+p.bonuses+(p.bonuses===1?' bonus':' bonuses')+(member?' · '+member.wins+(member.wins===1?' win':' wins'):'')+'</small></span>'+
+        '<small class="ok">'+status+'</small><b>'+(p.left?'—':p.score.toLocaleString('en-US'))+'</b></li>';
+    }).join('');
+    this.api.modal('Verified match · Round '+this.round,title,
+      '<div class="matchMenu"><div class="roomRules"><b>'+MACHINES[this.index].name+'</b>'+ruleLine(this.rules)+'</div>'+
+      '<ol class="seatList finalScores">'+rows+'</ol>'+
+      '<p class="fine">Scores include all catches and reserved spins. Jackpot awards go to the solo tray.</p>'+
+      '<div class="buttonRow"><button class="secondary" id="done">Leave room</button><button class="action" id="again" '+(this.host&&!this.canStart?'disabled':'')+'>'+
+      (this.host?'Start rematch':this.me.ready?'Cancel ready':'Rematch')+'</button></div>'+
+      (this.host?'<button id="reopen" class="textAction">Back to lobby · Edit settings or invite players</button>':'')+'</div>',()=>this.leave());
     $('done').onclick=()=>{this.api.hide();this.leave()};
     $('again').onclick=()=>this.readyClick();
+    if(this.host)$('reopen').onclick=()=>this.backToLobby();
   }
   confirm(){
     if(this.mode!=='race')return;
-    this.api.modal('Online duel','Leave the duel?',
-      '<p>The round is still running. If you leave now, the match ends for both players without a winner.</p><div class="buttonRow"><button class="secondary" id="quit">Leave duel</button><button class="action" id="stay">Keep playing</button></div>',()=>{});
+    this.api.modal('Online match','Leave the match?',
+      '<p>The clock is running. '+(this.host?'Leaving closes the room for everyone.':'Leaving gives up your place in the standings.')+'</p><div class="buttonRow"><button class="secondary" id="quit">Leave match</button><button class="action" id="stay">Keep playing</button></div>',()=>{});
     $('stay').onclick=()=>this.api.hide();
     $('quit').onclick=()=>{this.api.hide();this.leave()};
   }
   fail(why){
-    const finished=this.mode==='results';
-    if(finished&&this.race){
-      const a=this.race.mine.prizes,b=this.race.other.prizes;
-      this.leave();
-      this.api.modal('Verified duel',a===b?'A draw':a>b?'You won!':'Opponent wins',
-        '<p>Your final score was <strong>'+a+' – '+b+'</strong>. Your opponent has left the room.</p><button id="soloBack" class="action">Return to solo play</button>',()=>{});
-      $('soloBack').onclick=()=>this.api.hide();return;
-    }
+    const finished=this.mode==='results'?this.final:null;
     this.leave();
-    this.api.modal('Online duel','Room closed','<p class="problem">'+esc(why)+'</p><p class="fine">Your solo game was preserved.</p><div class="buttonRow"><button id="soloBack" class="secondary">Play solo</button><button id="retryNet" class="action">New connection</button></div>',()=>{});
+    const recap=finished?'<ol class="seatList">'+finished.map(p=>'<li><bdi>'+esc(p.name)+'</bdi><b>'+(p.left?'Left':p.score)+'</b></li>').join('')+'</ol>':'';
+    this.api.modal('Online match','Room closed',recap+'<p class="problem">'+esc(why)+'</p><p class="fine">Your solo game was preserved.</p><div class="buttonRow"><button id="soloBack" class="secondary">Play solo</button><button id="retryNet" class="action">New connection</button></div>',()=>{});
     $('soloBack').onclick=()=>this.api.hide();
     $('retryNet').onclick=()=>this.menu();
   }
-  leave(){
-    this.generation++;
-    clearTimeout(this.timeout);clearInterval(this.pingLoop);clearInterval(this.backup);
-    const active=!!this.race;
-    this.mode='closed';this.race=null;
-    try{this.connection?.close()}catch{}
-    try{this.peer?.destroy()}catch{}
-    this.peer=this.connection=null;
-    if(active)this.api.exit();
-  }
 }
-

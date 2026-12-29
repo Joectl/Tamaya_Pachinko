@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="player.css">
 <link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="match.css">
 <link rel="stylesheet" href="pots.css">
 <link rel="stylesheet" href="reserve.css">
 <link rel="preload" as="font" type="font/woff2" href="vendor/barlow-800.woff2" crossorigin>
@@ -50,15 +51,15 @@
       <nav id="machines" aria-label="Choose a machine"></nav>
     </div>
     <div id="matchboard" hidden>
-      <div class="versusLabel"><i data-icon="online"></i> Online duel</div>
+      <div class="versusLabel"><i data-icon="online"></i> Online match</div>
       <div id="clock">1:00</div>
       <p id="stageLabel">Get ready</p>
-      <div id="rivals"></div>
+      <div id="rivals" aria-label="Live standings"></div>
       <div id="matchMachine"></div>
       <p class="fine" id="matchGoal"></p>
     </div>
     <div class="lower">
-      <button id="online" class="onlinePlate"><i data-icon="online"></i><span>Play online</span></button>
+      <button id="online" class="onlinePlate"><i data-icon="online"></i><span>Online match</span></button>
       <div class="tools">
         <button id="help" title="How to play (H)"><i data-icon="book"></i>How to play</button>
       </div>

@@ -8,7 +8,7 @@ export class DebugPanel{
     this.nodes={};
     for(const name of ['Active','Pins','Shots','Catches','Spins','Bonuses','Contacts','Drains','Recovery','Return','Paid','Total']){
       const span=document.createElement('div');span.textContent=name==='Return'?'Base return':name==='Paid'?'Solo shots':name==='Total'?'Solo return':name;
-      if(name==='Total'||name==='Paid')span.title='Since 1.3 · regular payouts and both chance stages on this cabinet. Excludes duels and debug play.';
+      if(name==='Total'||name==='Paid')span.title='Since 1.3 · regular payouts and both chance stages on this cabinet. Excludes matches and debug play.';
       const data=document.createElement('b');data.textContent='0';
       span.append(data);this.nodes[name]=data;$('metrics').append(span);
     }

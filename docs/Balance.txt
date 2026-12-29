@@ -129,7 +129,7 @@ by chance.
 
 Check Settings > My records or the Solo return line in F3 to see your
 own results since version 1.3 began tracking them. Free refills, debug
-play and duels are excluded. Regular prizes and confirmed solo jackpot
+play and matches are excluded. Regular prizes and confirmed solo jackpot
 awards count. An unpaid draw can affect the total when it settles.
 
 WHERE THE RETURN COMES FROM
@@ -205,7 +205,7 @@ timing.
 
 These are seconds of motion in solo play. The Dragon rules card and
 the result displays take additional time. Upgrades play both stages.
-Duels use faster animations. Reduced effects gives a brief still reveal.
+Matches use faster animations. Reduced effects gives a brief still reveal.
 A shorter draw leaves fewer opportunities for START catches while
 rush is paused. The estimates use the full display sequence.
 

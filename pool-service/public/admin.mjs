@@ -91,7 +91,7 @@ export function openAdmin({modal,settings,updated}){
       return '<tr><th scope="row">'+MACHINES[i].name+'</th><td>'+fmt(m.shots)+'</td><td>'+fmt(m.hits)+'</td><td>'+fmt(m.bonuses)+'</td><td>'+fmt(m.prizes)+'</td><td>'+fmt(m.awards)+'</td><td>'+rate(returned,m.soloShots)+'</td></tr>';
     }).join('');
     const historyRows=history.map(a=>'<li><span>'+MACHINES[a.board].name+' · '+text(a.stage)+(a.stage===a.kind?' win':' Chance')+
-      (a.reels?' · '+text(a.reels):'')+'<small>'+text(date(a.time))+(a.duel?' · Duel':'')+'</small></span><strong>+'+fmt(a.value)+'</strong></li>').join('');
+      (a.reels?' · '+text(a.reels):'')+'<small>'+text(date(a.time))+(a.duel?' · Match':'')+'</small></span><strong>+'+fmt(a.value)+'</strong></li>').join('');
     $('adDetails').innerHTML='<div class="adSummary"><div>'+info(p)+'<small>Last active · '+text(date(p.seen))+'</small></div>'+
       '<div class="adAmount">'+fmt(p.balance)+'<small>balls</small></div>'+btn('adChange','Adjust balance','action')+'</div>'+
       '<div class="adMetrics">'+metric('JP wins',result.jpWins)+metric('EXJP wins',result.exWins)+metric('Chances',result.chances)+metric('Award balls',result.earned)+'</div>'+

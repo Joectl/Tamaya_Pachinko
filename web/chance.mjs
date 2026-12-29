@@ -339,7 +339,7 @@ export class ChanceShow{
       const cue=(name,number=0,pan=0,progress=0)=>this.api.cue?.(name,{i,ex,number,quiet,pan,progress});
       const render=now=>{
         // A solo player should get the full reading time after closing help
-        // or returning to the game. Online duel timing stays independent.
+        // or returning to the game. Online match timing stays independent.
         if(!duel&&!test&&(document.hidden||$('sheet').open||!$('pauseShade').hidden)){
           if(!frozen){this.api.endCues?.();frozen=true}
           start+=now-previous;previous=now;

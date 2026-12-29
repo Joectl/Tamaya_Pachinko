@@ -31,9 +31,9 @@ export function connectionScreen(api){
   const choices=[['community','Online hall'],['server','My server'],['practice','Practice']];
   let mode=net.mode,inFlight=0;
   const intro={
-    community:hostedPool?'Every player in the online hall shares JP and EXJP across all four machines and duels. Both pots keep their totals even when everyone leaves.':'All connected players share the same two pots. One game hosts the hall. When everyone leaves, the next group starts from its latest available copy.',
+    community:hostedPool?'Every player in the online hall shares JP and EXJP across all four machines and matches. Both pots keep their totals even when everyone leaves.':'All connected players share the same two pots. One game hosts the hall. When everyone leaves, the next group starts from its latest available copy.',
     server:'Connect to a persistent Tamaya server. All players who choose the same server share its JP and EXJP, even across restarts.',
-    practice:'Keep both pots on this device. Practice works without a network connection. Online duels are disabled in this mode.'
+    practice:'Keep both pots on this device. Practice works without a network connection. Online matches are disabled in this mode.'
   };
   api.modal('Settings','Jackpot connection',
     '<div class="tabbar">'+choices.map(([k,t])=>'<button data-mode="'+k+'">'+t+'</button>').join('')+'</div>'+

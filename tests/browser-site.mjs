@@ -18,6 +18,7 @@ for(const name of ['launch','machines','online','pots','knob','reserve'])
   assert.ok(html.includes('id="'+name+'"'),'missing '+name);
 assert.ok(html.includes('href="/hall"')&&html.includes('src="browser.mjs"'));
 assert.ok(!html.includes('id="diagnostics"')&&!html.includes('id="debug"')&&!html.includes('id="dgGive"'));
+assert.ok(html.includes('Online match')&&html.includes('href="match.css"')&&!html.includes('Online duel'));
 const verifyPage=await (await get('/verify')).text();
 assert.ok(verifyPage.includes('id="verifyCode"')&&verifyPage.includes('src="verify.mjs"'));
 const hall=await (await get('/hall')).text();

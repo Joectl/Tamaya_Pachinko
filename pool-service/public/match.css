@@ -1,0 +1,66 @@
+/* Match setup and scorecards */
+#sheet:has(.matchMenu){width:min(94vw,545px)}
+#sheet:has(.matchMenu) #sheetTitle{overflow-wrap:anywhere}
+#sheet:has(.matchMenu) .paper{overscroll-behavior:contain}
+.matchMenu,.roomAction{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;min-width:0}
+.matchMenu .guideHero{background-position:center var(--row);min-height:85px;justify-content:center}
+.matchFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.matchFields label{display:grid;gap:7px;min-width:0;font-size:14px;font-weight:650;color:#e5d7ca}
+.matchFields label span{display:flex;align-items:center;border:1px solid #71574b;border-radius:9px;background:#0c0b11;padding:0 12px;gap:3px}
+.matchFields label span:focus-within{border-color:var(--gold);box-shadow:0 0 0 2px #f4ca881c}
+.matchFields input{width:100%;min-width:0;padding:8px 0;background:none;color:#ffdc96;font:700 25px/1.25 var(--tall);border:none;outline:none;user-select:text}
+.matchFields small{font-size:13px;color:#c4b9b7;font-weight:500}
+.matchMenu #code{font:700 23px/1.2 var(--tall);letter-spacing:.14em;text-transform:uppercase}
+.roomRules{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;color:#f6e3c4;font-size:14px;font-variant-numeric:tabular-nums}
+.roomRules span+span{border-left:1px solid #ead5ad47;padding-left:14px}
+#content .roomRules button{margin-left:auto}
+#content .roomAction .action{min-height:46px}
+.seatList{list-style:none;margin:0;padding:0;display:grid;min-width:0}
+.seatList li{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid #ebdabc1c;font-size:15px}
+.seatList bdi,.seatList li>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.seatList li>span small{display:block;margin-top:2px}
+.seatList small{color:#cbbab4;font-size:13px}
+.seatList .leader b,.seatList .leader bdi{color:#ffdc90}
+.seatList b{font:700 24px/1 var(--tall);min-width:1.9em;text-align:right}
+.seatNumber{flex:none;display:grid;place-items:center;width:26px;height:26px;border:1px solid #b59a7359;border-radius:50%;font:700 15px var(--tall);color:#ecd0a4}
+.leader .seatNumber{color:#34210c;background:linear-gradient(#ffeba9,#c89344)}
+.removeSeat{width:28px;height:28px;font-size:12px;color:#ccbabc;border-radius:50%;background:#ffffff08}
+.removeSeat:hover{background:#a83e3c57}
+#rivals{display:flex;flex-direction:column;min-width:0;margin:0;gap:2px;max-height:calc(34 * var(--u));overflow:auto;scrollbar-width:thin;scrollbar-color:#8a6e51 transparent}
+#rivals .rival{flex:none;gap:.55em;border:1px solid transparent;border-bottom-color:#efdaba20;border-radius:5px;padding:.27em .38em;font-variant-numeric:tabular-nums}
+#rivals .rival i{min-width:1em;text-align:center;font:700 1em var(--tall);color:#bbac9f}
+#rivals .rival span{flex:1;min-width:0}
+#rivals .rival b{font-size:1.35em;line-height:1.15}
+#rivals .rival.local{color:#ffebbc;background:#d78b3226;border-color:#efbc6766}
+#rivals .rival.departed{opacity:.56}
+#rivals .rival.departed b{font:500 .93em var(--body)}
+#matchboard:has(.rival:nth-child(5)) #matchGoal{display:none}
+#matchboard:has(.rival:nth-child(5)) #clock{font-size:calc(6.8 * var(--u))}
+#matchboard:has(.rival:nth-child(5)) .rival{font-size:max(11px,calc(1.74 * var(--u)));padding-block:.14em}
+@media (max-height:800px){
+  #sheet:has(.matchMenu) #sheetTitle{overflow-wrap:anywhere}
+#sheet:has(.matchMenu) .paper{padding:18px 22px}
+  #sheet:has(.matchMenu) #sheetTitle{margin:3px 38px 13px 0;font-size:30px}
+  .matchMenu,.roomAction{gap:11px}
+  .matchMenu .guideHero{min-height:64px;padding:9px 15px}
+  .seatList li{padding-block:6px}
+  #content .matchMenu>p{font-size:14px}
+  #content .matchMenu>.fine{font-size:12px}
+}
+@media(max-aspect-ratio:6/5){
+  #matchboard{grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr);gap:4px 10px}
+  #rivals{max-height:min(23vw,18dvh);overscroll-behavior:contain;touch-action:pan-y}
+  #rivals .rival,#matchboard:has(.rival:nth-child(5)) .rival{font-size:clamp(11px,2.85vw,15px);padding-block:.12em}
+  #stageLabel{font-size:clamp(10px,2.8vw,14px)}
+  #matchboard:has(.rival:nth-child(5)) #clock{font-size:6vw}
+}
+@media(max-width:500px){
+  .matchMenu .code{font-size:clamp(19px,6vw,27px);letter-spacing:.1em}
+  .matchMenu .invite{padding:9px}
+  .matchFields{gap:8px}
+  .matchFields label span{padding:0 7px}
+  .matchFields input{font-size:20px}
+  .matchFields small{font-size:11px}
+  .matchMenu .buttonRow button{padding-inline:6px;font-size:14px}
+  .seatList li{gap:8px}
+}

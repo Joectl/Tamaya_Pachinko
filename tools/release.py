@@ -6,7 +6,7 @@ import hashlib, shutil, subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT.parent / 'output' / 'Pachinko'
 import sys
-if '--versioned' in sys.argv: OUT = OUT / '1.8.1'
+if '--versioned' in sys.argv: OUT = OUT / '1.9.0'
 BUILD = ROOT / 'build'
 CHECKS = BUILD / 'checks'
 WORKER = ROOT / 'pool-service'
@@ -75,7 +75,7 @@ def main():
               ('crimson-third-JP','Crimson-JP-brake'),('crimson-999','Crimson-upgrade'),('crimson-sum','Crimson-sum'),
               ('crimson-007','Crimson-007'),('crimson-000','Crimson-000'),('crimson-regular-776','Crimson-regular-776'),('crimson-776','Crimson-776'),('crimson-778','Crimson-778'),('crimson-third-EXJP','Crimson-third-reel'),
               ('crimson-ex-key','Crimson-EXJP'),('crimson-number','Crimson-number'),('tide-landing','Koi-Current'),('koi-pays-25','Koi-25'),
-              ('tide-win','EXJP'),('debug','Debug'),('online_duel','Online-duel')]
+              ('tide-win','EXJP'),('debug','Debug'),('online_match','Online-match')]
     for key,name in previews:
         src=CHECKS/(key+'.png')
         if src.exists():

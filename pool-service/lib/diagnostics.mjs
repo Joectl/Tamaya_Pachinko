@@ -31,7 +31,7 @@ export const diagnostics=`<aside id="diagnostics" aria-label="Debug panel" hidde
       <button id="dgRestore">Reset simulation</button>
       <p class="fine" id="dgNotice">Changing the simulation starts a separate test session. Your regular game stays saved.</p>
     </div>
-    <div id="observer" hidden>Read-only during online duels</div>
+    <div id="observer" hidden>Read-only during online matches</div>
     <div class="groupTitle">Recent events</div>
     <div id="events" class="mono"></div>
   </div>

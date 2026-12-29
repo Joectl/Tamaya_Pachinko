@@ -92,7 +92,7 @@ export class CommunityHall{
     },3800);
   }
   get detail(){
-    return 'Live peer pool across all cabinets, solo play and duels. A connected copy coordinates the draws. Players keep a copy of the last totals. If everyone leaves, the next group starts with the latest copy available to them.';
+    return 'Live peer pool across all cabinets, solo play and matches. A connected copy coordinates the draws. Players keep a copy of the last totals. If everyone leaves, the next group starts with the latest copy available to them.';
   }
   ready(){
     this.up=true;this.failures=0;this.responseAt=Date.now();clearTimeout(this.deadline);

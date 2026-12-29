@@ -1,4 +1,4 @@
-TAMAYA PACHINKO   •   Web and Windows x64   •   1.8.1
+TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.0
 ===========================================
 
 Visit https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play
@@ -20,7 +20,7 @@ no email recovery. Sign in with those same details on your other device.
 Settings shows your role. Every new player has the user role.
 
 The reserved Admin69 account also requires a registered YubiKey. The
-first registration starts in Tamaya 1.8 on the original Windows profile.
+first registration starts in Tamaya on the original Windows profile.
 Sign in there, select Open verification page, enter the private code and
 register your YubiKey. Approve the manufacturer check and touch the key.
 Only enter codes from your own app. Each code lasts three minutes.
@@ -72,7 +72,7 @@ your chosen power. Switching machines or leaving the game stops it.
 Guided launch uses ordinary shots. Its only inputs are the visible
 board, the power dial and the time of the next launch. It cannot see
 a future result or change any odds. Press A to toggle regular
-Auto-launch. In online duels both players control their own dial.
+Auto-launch. In an online match each player controls their own dial.
 
 Recommended settings
 --------------------
@@ -105,7 +105,7 @@ CABINETS
     stays wide open. Keep firing to earn 2 balls per START catch
     and save up to 10 spins. A catch with a full reserve still pays
     7 balls in total. When the final result closes, the saved spins
-    and rush countdown resume. The 60-second duel clock keeps running.
+    and rush countdown resume. The match clock keeps running.
 
     Watch the paytable when the bonus reels appear. They spin
     automatically. In JP Chance, 777 wins JP and 999 starts EXJP
@@ -157,7 +157,7 @@ keeps its own reserve when you switch machines or close the game.
 JP AND EXJP
 -----------
 The game joins the public Online hall automatically. Its two pots are
-shared across all four cabinets, solo play and duels. They persist when
+shared across all four cabinets, solo play and matches. They persist when
 everyone disconnects. Watch the live display at
 https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site
 
@@ -175,7 +175,7 @@ Chance takes 10.2 seconds. These times exclude the rules card and final
 award display. An upgrade plays both stages automatically.
 If your tray runs out during a reveal, Auto-launch waits until the
 prize appears before using any of those balls. You can still stop it.
-In a duel the presentation is shorter. With reduced effects enabled,
+In a match the presentation is shorter. With reduced effects enabled,
 a brief still display replaces the spinning animation.
 
 The first two percentages apply when JP Chance begins. The last is
@@ -219,24 +219,41 @@ awards. A green light means connected. Give other seats a few seconds to
 refresh. If the connection drops, reconnect and return to Tamaya
 to continue from your last online save.
 
-ONLINE DUEL
------------
-Use version 1.8.1 for the online hall. One player chooses a machine,
-clicks Play online, enters a display name and selects Create room.
-Share the eight-character code with your opponent.
-They enter it in Play online and choose Join room, then Ready. The host
-chooses Start duel. The host's cabinet applies to both players.
+ONLINE MATCH
+------------
+Rooms support 2 to 8 players, including the owner. Everyone needs Tamaya
+1.9.0 on Windows or the web. Reload the web game if it was already open.
 
-You each have up to 120 shots and 60 seconds. The cabinet launch rate
-limits how quickly you can use your shots. After the countdown ends, the
-last balls and all reserved spins are resolved. The higher machine payout wins.
-Both devices replay the launches and Dragon bonus pauses to verify
-the scores. The match clock keeps running during a bonus.
+1. The owner picks a cabinet, opens Online match and chooses Create.
+   Enter a display name and set the starting tray and match length.
+   Each player gets 1 to 9,999 balls. The timer runs for 10 to 1,800
+   seconds. The defaults are 120 balls and 60 seconds.
+2. Select Create room, then Copy. Share the eight-character room code
+   with up to seven friends.
+3. Guests open Online match, enter a display name, select Join with code,
+   enter the code and select Join room. Check the cabinet, tray and timer,
+   then select Ready.
+4. Only the owner can use Edit settings. Saving resets every guest's
+   ready status. When all guests are ready, the owner selects Start match.
 
-Shots in a duel are free. Each player's catches and misses count toward
+Everyone plays the same cabinet and controls their own dial. Each ball
+launched uses one shot. The cabinet limits how fast you can fire. You
+may run out of shots or time first. Bonuses do not stop the match clock.
+The live scoreboard shows all players. At zero, the last balls and
+reserved spins settle. Each device replays the launches and Dragon bonus
+pauses to verify the scores. The player with the highest machine payout
+wins. Equal scores share a rank.
+
+Match shots are free. Each player's catches and misses count toward
 their selected hall's jackpots. Chance awards go to the solo tray of the
-player who earned them and do not change the duel score. Select Rematch
-for another round.
+player who earned them and do not change the match score.
+
+Guests can choose Rematch, then the owner selects Start rematch. To
+change the rules or invite new players between rounds, the owner selects
+Back to lobby. New players cannot join a round in progress. A guest who
+leaves during play drops out of the standings. The round continues while
+the owner and at least one guest remain. If the owner leaves, the room
+closes for everyone.
 
 CONTROLS
 --------
@@ -292,7 +309,7 @@ JP 000 is a zero total. Test 999 → 778 pays 778 balls in EXJP Chance.
 The history lists the exact bonus stops. Base return covers regular
 cabinet prizes.
 Solo return includes both jackpot stages, counts paid solo launches
-since version 1.3, and excludes test prizes, duels and refills. It
+since version 1.3, and excludes test prizes, matches and refills. It
 can vary widely, especially when a jackpot lands early. See the
 jackpot history for individual bonus awards.
 
@@ -303,7 +320,7 @@ F3 hides the panel. Click Debug session · Exit above the board, or
 Exit test session in the panel, to return to your real save.
 
 Test balls and payouts stay out of the public pots and your regular
-tray. Debug controls that change play are disabled in online duels.
+tray. Debug controls that change play are disabled in online matches.
 
 SETTINGS AND PRIVACY
 --------------------
@@ -313,9 +330,10 @@ or switch off High detail. About includes third-party license notices.
 The online service stores your username, a salted password verifier,
 game progress and session data. The public board shows only jackpot
 totals, aggregate counts and the most recent jackpot amount.
-Invited duels use PeerJS and WebRTC. Opponents exchange their display
-names, network connection details and launch inputs. Play with people
-you trust. Restricted networks can block direct duels.
+Online matches use PeerJS and WebRTC. The owner relays display names,
+launch inputs and standings. Direct connections can reveal network
+addresses. Play with people you trust. Restricted networks may block
+these connections.
 
 Your login lasts up to seven days. Use Settings > Sign out before
 leaving a shared device. Windows keeps the session in Credential

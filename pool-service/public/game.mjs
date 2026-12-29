@@ -1,4 +1,4 @@
-import { STEP,MACHINES,ROUND,clamp,dragonSeconds } from './machines.mjs';
+import { STEP,MACHINES,clamp,dragonSeconds } from './machines.mjs';
 import { strategies, nextPower, interval, advice } from './strategy.mjs';
 import { estimates, sampleSizes } from './estimates.mjs';
 import { Simulation } from './sim.mjs';
@@ -7,6 +7,7 @@ import { dialControl,tray } from './controls.mjs';
 import { paintIcons,icon } from './icons.mjs';
 import { AudioRig } from './audio.mjs';
 import { Online } from './online.mjs';
+import { clockText } from './race.mjs';
 import { Pools } from './pools.mjs';
 import { net,connectionScreen } from './connection.mjs';
 import { qualify,reveal,SPIN_CAPACITY } from './progressive.mjs';
@@ -99,7 +100,7 @@ async function signOut(){
 }
 function balance(){
   // The server receipt is already saved, but a pending prize cannot fund
-  // a shot until the player sees it. Duel shots come from their own tray.
+  // a shot until the player sees it. Match shots come from their own tray.
   if(race)return race.balance;
   const wallet=trial?trialWallet:account.wallet;
   return Math.max(0,wallet-(pools?.held||0));
@@ -275,7 +276,7 @@ function help(tab=0){
     html+='<div class="guideMetrics"><div>Initial power<strong>'+plan.power+'%</strong></div>'+
       '<div>Estimated return<strong>'+estimates[current]+'</strong></div></div>'+
       '<p>'+advice(current)+'</p>'+
-      (race?'<div class="notice">Guided launch is available in solo play. In duels, only regular machine prizes count toward your score.</div>':
+      (race?'<div class="notice">Guided launch is available in solo play. In matches, only regular machine prizes count toward your score.</div>':
       '<button class="'+(guided?'secondary':'action')+'" id="guidePlay"'+($('auto').disabled?' disabled':'')+'>'+(guided?'Stop':'Start')+' guided launch</button>'+
       '<p>Press <kbd>T</kbd> to start or stop. Turning the dial gives you control of the power and keeps Auto-launch on.</p>')+
       '<p class="fine">This estimate uses '+fmt(sampleSizes[current])+' simulated shots with standard effects and equal play on all four machines. Both jackpots are included. The long-run target is 98–100%. A single session can vary widely.</p>';
@@ -350,17 +351,17 @@ function records(){
     return '<div class="guest measured"><span>'+m.name+'<br><small class="fine">'+quantity(r.shots,'shot')+' · '+quantity(r.total,'ball')+' returned</small></span><b>'+r.rate+'</b></div>';
   }).join('');
   modal('Solo play','My records','<div class="groupTitle">Solo return since 1.3</div>'+returns+
-    '<p class="fine">Includes regular prizes and solo jackpot draws. Free refills, debug play and duels are excluded. Results can swing sharply after a jackpot.</p>'+
+    '<p class="fine">Includes regular prizes and solo jackpot draws. Free refills, debug play and matches are excluded. Results can swing sharply after a jackpot.</p>'+
     '<div class="groupTitle">Lifetime machine totals</div>'+html+'<p>JP wins <strong>'+a.jpWins+'</strong> &nbsp; EXJP wins <strong>'+a.exWins+'</strong></p>'+
     '<p class="fine">Machine totals count regular payouts. JP and EXJP chance awards are tracked separately, with '+fmt(a.earned)+' balls earned.</p>'+
     '<button class="secondary" id="back">Back to settings</button>');$('back').onclick=settings;
 }
 function about(){
-  modal('Version 1.8.1','Tamaya Pachinko',
+  modal('Version 1.9.0','Tamaya Pachinko',
     '<p>Four original Japanese-style cabinets. All play is for virtual balls only.</p>'+
     '<p class="fine">Pachinko art by OpenAI imagegen. Original music, mechanical samples and victory cue by Sound. Metallic impacts respond to ball collisions.</p>'+
     '<p class="fine" id="serviceInfo"></p>'+
-    '<p class="fine">Invited duels use PeerJS and WebRTC. Your opponent receives your display name and launch timing, and may see your network address. No camera, microphone or chat is used.</p>'+
+    '<p class="fine">Online matches use PeerJS and WebRTC. Players receive your display name and launch timing. Direct connections can reveal your network address. No camera, microphone or chat is used.</p>'+
     '<div class="buttonRow"><button id="back" class="secondary">Settings</button><button id="licenses" class="secondary">Licenses</button></div>');
   $('serviceInfo').textContent=pools.detail+' The hall saves your balance, game records and cabinet progress to your account.';
   $('back').onclick=settings;
@@ -420,29 +421,41 @@ function refresh(){
 }
 function matchDisplay(){
   const r=race;
-  const total=Math.min(ROUND,Math.ceil(r.seconds));
+  const total=Math.min(r.duration,Math.ceil(r.seconds));
   const c=$('countdown'), diff=(r.start-r.lastTime)*.001;
   c.hidden=diff<=-.46;
   if(!c.hidden)c.textContent=diff>0?Math.min(3,Math.ceil(diff)):'GO!';
-  put('clock',Math.floor(total/60)+':'+(total%60).toString().padStart(2,'0'));
+  put('clock',clockText(total));
   $('clock').classList.toggle('short',total<10);
-  put('stageLabel',diff>0?'Get ready':r.localComplete?'Verifying scores':r.settling?'Counting final catches':r.balance===0?'Out of shots':'Most balls won wins');
-  put('myTotal',fmt(r.mine.prizes));put('foeTotal',fmt(r.other.prizes));
+  put('stageLabel',diff>0?'Get ready':r.localComplete?'Verifying scores':r.settling?'Counting final catches':r.balance===0?'Out of shots':'Win the most balls');
+  for(const [i,p] of r.standings().entries()){
+    const row=$('seat'+p.id);
+    if(row.style.order!==String(i))row.style.order=i;
+    row.classList.toggle('departed',p.left);
+    put('rank'+p.id,p.rank??'–');
+    put('score'+p.id,p.left?'Left':fmt(p.score));
+  }
   if(r.settling&&auto)setAuto(false);
 }
-function enterMatch(match,me,other){
+function enterMatch(match){
   if(trial)finishTrial(false);
   persist();cancelFire();pause(false);
   race=match;current=match.mine.index;sim=race.mine;
   pools.mark('!');
   speed=1;accumulator=0;dial.draw(account.powers[current]);
   $('soloMenu').hidden=true;$('matchboard').hidden=false;
-  $('rivals').innerHTML='<div class="rival"><span id="myName"></span><b id="myTotal">0</b></div><div class="rival"><span id="foeName"></span><b id="foeTotal">0</b></div>';
-  put('myName',me+' (you)');put('foeName',other);
+  $('rivals').replaceChildren(...race.players.map(p=>{
+    const row=document.createElement('div');
+    row.className='rival'+(p.id===race.self?' local':'');row.id='seat'+p.id;
+    const rank=document.createElement('i'),name=document.createElement('span'),score=document.createElement('b');
+    rank.id='rank'+p.id;score.id='score'+p.id;
+    name.textContent=p.name+(p.id===race.self?' (you)':'');
+    row.title=name.textContent;row.append(rank,name,score);return row;
+  }));
   const card=$('machines').children[current].cloneNode(true);
   card.tabIndex=-1;card.style.pointerEvents='none';card.setAttribute('aria-pressed','true');
   $('matchMachine').replaceChildren(card);put('matchGoal',MACHINES[current].goal);
-  $('online').innerHTML=icon('stop')+'Leave duel';
+  $('online').innerHTML=icon('stop')+'Leave match';
   $('pause').disabled=true;put('wonLabel','Score');document.querySelector('#tray h2').textContent='Shots left';
   $('status').hidden=true;debug?.toggle(false);renderer.showCollision=false;boardAppearance();
 }
@@ -450,7 +463,7 @@ function exitMatch(){
   cancelFire();race=null;accumulator=0;
   current=account.index;sim=account.cabinets[current];dial.draw(account.powers[current]);
   $('soloMenu').hidden=false;$('matchboard').hidden=true;$('countdown').hidden=true;
-  $('online').innerHTML=icon('online')+'Play online';$('pause').disabled=false;
+  $('online').innerHTML=icon('online')+'Online match';$('pause').disabled=false;
   put('wonLabel','Balls won');document.querySelector('#tray h2').textContent='Ball tray';
   debug?.toggle(false);boardAppearance();persist();
 }

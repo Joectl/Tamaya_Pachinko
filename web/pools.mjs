@@ -265,7 +265,7 @@ export class Pools{
       '<div class="odds">'+row(i===0?'777 wins EXJP':'Win the EXJP pot',odds.ex)+
       row(i===0?'Win the number shown':'Win 25, 40 or 60 balls',odds.medium)+'</div>'+
       (i===0?'<p class="fine">Three in four regular pairs match on the first two reels. Among ordinary bonuses, the first two match and the third differs on 20.37% of JP spins and 19.02% of EXJP spins. These draws favor 77, and JP also favors 99. All legal stops are possible. The win and upgrade rates stay fixed.</p>':'')+
-      '<p class="fine">JP resets to 1,000.00 and EXJP to 5,000.00. For example, 1,002.95 pays 1,002 balls. Odds vary by machine because some earn more chances per shot. All chance awards go to your solo tray, including during duels. They do not affect duel scores.</p>'+
+      '<p class="fine">JP resets to 1,000.00 and EXJP to 5,000.00. For example, 1,002.95 pays 1,002 balls. Odds vary by machine because some earn more chances per shot. All chance awards go to your solo tray, including during matches. They do not affect match scores.</p>'+
       '<p class="fine">'+(this.sample?'Debug changes use an isolated copy. No test results enter the shared pool.':this.detail)+(a.pending.length?' Pending game events: '+a.pending.length+'.':'')+'</p>'+
       '<div class="groupTitle">Your awards</div><p><strong>'+fmt(a.earned)+'</strong> balls · '+a.chances+' chances · '+a.jpWins+' JP · '+a.exWins+' EXJP</p>'+
       (history?'<ul class="history">'+history+'</ul>':'<p class="fine">Your next chance result will appear here.</p>')+

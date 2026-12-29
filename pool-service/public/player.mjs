@@ -149,7 +149,7 @@ function signin(register=false,notice=''){
         if(activation)result=await player.api({...request,activation});
       }
       if(result.error){
-        const errors={setupRequired:'First register your YubiKey in Tamaya 1.8 on the original Windows profile.',taken:'This username is already taken.',credentials:'Incorrect username or password.',
+        const errors={setupRequired:'First register your YubiKey in Tamaya on the original Windows profile.',taken:'This username is already taken.',credentials:'Incorrect username or password.',
           length:'Both fields must be 6–20 characters.',limited:'Too many attempts. Try again in two minutes.'};
         showError(errors[result.error]||'Could not connect. Please try again.');return;
       }
