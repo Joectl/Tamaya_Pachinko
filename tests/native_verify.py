@@ -4,7 +4,7 @@ import subprocess,struct,sys
 base=Path(__file__).resolve().parents[1]
 binary=base.parent/'output'/'Pachinko'/'TamayaPachinko.exe'
 if '--staged' in sys.argv:binary=base/'build'/'stage'/'TamayaPachinko.exe'
-if '--versioned' in sys.argv:binary=binary.parent/'1.9.1'/binary.name
+if '--versioned' in sys.argv:binary=binary.parent/'1.9.2'/binary.name
 if '--account' in sys.argv:binary=base/'build'/'account-win'/'TamayaPachinko.exe'
 dst=base/'build'/'checks'
 dst.mkdir(exist_ok=True,parents=True)

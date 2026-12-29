@@ -13,7 +13,7 @@ const printable=x=>x.slice(0,4)+'-'+x.slice(4);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const netFailure='The room service could not be reached. Check your connection or try again later.';
 const messages={
-  'peer-unavailable':'This room is unavailable. Refresh the list or check the code. Everyone needs version 1.9.1.',
+  'peer-unavailable':'This room is unavailable. Refresh the list or check the code. Everyone needs version 1.9.2.',
   'unavailable-id':'That room code is already taken. Please create another room.',
   'browser-incompatible':'This browser could not start a match. Open the game in a current browser that supports WebRTC.',
   'webrtc':'The peer connection failed. One of the networks may block WebRTC.',
@@ -69,16 +69,19 @@ export class Online extends MatchRoom{
     if(!this.canStart||this.preparing||this.editing)return;
     const generation=this.generation,revision=this.revision;
     const key=this.jackpots?.key||crypto.randomUUID().replaceAll('-','');
+    const roundKey=crypto.randomUUID().replaceAll('-','');
+    const roster=this.members.map(({id,tag})=>({id,tag}));
     this.preparing=true;
     const btn=$('readyNow')||$('again');
     if(btn){btn.disabled=true;btn.textContent='Preparing jackpots…'}
     try{
-      const result=await this.api.rooms({op:'begin',roomKey:key});
+      const result=await this.api.rooms({op:'begin',roomKey:key,roundKey,roster});
       if(this.generation!==generation)return;
       this.preparing=false;
-      if(!this.canStart||this.revision!==revision||this.editing){this.render();return}
-      if(!validPool(result.meters))throw Error();
-      this.jackpots={key,meters:result.meters};
+      if(!this.canStart||this.revision!==revision||this.editing||this.members.length!==roster.length||
+        this.members.some((p,i)=>p.tag!==roster[i].tag)){this.render();return}
+      if(!validPool(result.meters)||result.meters.scores?.key!==roundKey)throw Error();
+      this.jackpots={key,roundKey,meters:result.meters};
       super.readyClick();
     }catch{
       if(this.generation!==generation)return;
@@ -108,7 +111,7 @@ export class Online extends MatchRoom{
       '<button id="makeRoom" class="action">'+icon('online')+'Create room</button></div>'+
       '<div class="roomAction" id="guestFields" hidden><label class="nameForm">Room code<input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX" maxlength="12" spellcheck="false"></label>'+
       '<button id="joinRoom" class="action">Join room</button></div>'+warning+
-      '<p class="fine">Free shots. Each room starts with a copy of the solo jackpots. Rematches keep the room totals. Chance awards go to your solo tray.</p>'+note+'</div>',()=>this.leave());
+      '<p class="fine">Free shots. Each room starts with a copy of the solo jackpots. Rematches keep the room totals. JP Chance and EXJP Chance awards add to your match score.</p>'+note+'</div>',()=>this.leave());
     const tabs=['browseMatch','newMatch','findMatch'],fields=['publicFields','hostFields','guestFields'];
     const tab=i=>{
       this.stopBrowse();
@@ -284,13 +287,14 @@ export class Online extends MatchRoom{
       const member=this.members.find(x=>x.id===p.id);
       const status=!member?'Left':member.id===0?'Owner':member.ready?'Ready':'';
       return '<li class="'+(p.rank===1?'leader':'')+'"><span class="seatNumber">'+(p.rank||'–')+'</span><span><bdi>'+esc(p.name)+(p.id===this.id?' (you)':'')+'</bdi>'+
+        '<small>'+p.regular.toLocaleString('en-US')+' regular + '+p.chance.toLocaleString('en-US')+' chance points</small>'+
         '<small>'+p.shots+(p.shots===1?' shot':' shots')+' · '+p.bonuses+(p.bonuses===1?' bonus':' bonuses')+(member?' · '+member.wins+(member.wins===1?' win':' wins'):'')+'</small></span>'+
         '<small class="ok">'+status+'</small><b>'+(p.left?'—':p.score.toLocaleString('en-US'))+'</b></li>';
     }).join('');
     this.api.modal('Verified match · Round '+this.round,title,
       '<div class="matchMenu"><div class="roomRules"><b>'+MACHINES[this.index].name+'</b>'+ruleLine(this.rules)+'</div>'+
       '<ol class="seatList finalScores">'+rows+'</ol>'+
-      '<p class="fine">Scores include all catches and reserved spins. Jackpot awards go to the solo tray.</p>'+
+      '<p class="fine">Your score combines regular payouts and all JP Chance and EXJP Chance awards. Rematches start at zero.</p>'+
       '<div class="buttonRow"><button class="secondary" id="done">Leave room</button><button class="action" id="again" '+(this.host&&!this.canStart?'disabled':'')+'>'+
       (this.host?'Start rematch':this.me.ready?'Cancel ready':'Rematch')+'</button></div>'+
       (this.host?'<button id="reopen" class="textAction">Back to lobby · Edit settings or invite players</button>':'')+'</div>',()=>this.leave());

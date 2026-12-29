@@ -153,7 +153,7 @@ function koiTurns(p,ex,a){
   for(const [s,k] of list){if(s===p.pick)target=offset+k*.5;offset+=k}
   return {list,turns:((ex?8:6)-target)*(1-(1-a)**2.2)};
 }
-function koi(g,p,ex,a,t,art,fx){
+function koi(g,p,ex,a,t,art,fx,duel){
   const r=chanceRates[2],{list,turns}=koiTurns(p,ex,a);
   const rotation=TAU*turns;
   g.save();g.translate(420,240);
@@ -205,7 +205,7 @@ function koi(g,p,ex,a,t,art,fx){
       ring(g,x,y,7+(j%3)*4,2,'#fff',3.45,4.25);
     }
     const left=d<0;
-    const title=left?(ex?'WIN EXJP':'WIN JP'):(ex?'BALLS':'EX CHANCE');
+    const title=left?(ex?'WIN EXJP':'WIN JP'):(ex?(duel?'POINTS':'BALLS'):'EX CHANCE');
     const tone=left&&!ex?'#ffdb79':ex&&!left?'#96f5ff':'#edbdff';
     rect(g,x-77,194,154,94,14,'#120d24f8',tone,2.4);
     type(g,title,x,220,27,tone,700);
@@ -269,15 +269,15 @@ function draw(g,art,award,f,duel,test){
   if(won)glow(g,420,398,255,ex?'#be58ff':'#fdbc37',.56);
   if(i===0)dragon(g,p,ex,u,guide,f);
   else if(i===1)sakura(g,p,ex,u,t,f);
-  else if(i===2)koi(g,p,ex,u,t,art,f);
+  else if(i===2)koi(g,p,ex,u,t,art,f,duel);
   else lucky(g,p,ex,u,t,f);
   marquee(g,f);
   const top=(ex?'EXJP':'JP')+(won?' WIN':' CHANCE');
   const peak=i===2;
   const label=i===0?(guide?(ex?'EXJP REELS  000–999':'JP BONUS REELS'):'BONUS SPIN'):reveal[i].toUpperCase();
-  const balls=award.value===1?' BALL':' BALLS';
-  const unit=test?' TEST'+balls:duel?' TO SOLO TRAY':balls;
-  const amount=award.value===0?'0 BALLS':'+'+award.value.toLocaleString('en-US')+unit;
+  const balls=duel?(award.value===1?' POINT':' POINTS'):(award.value===1?' BALL':' BALLS');
+  const unit=test?' TEST'+balls:balls;
+  const amount=(award.value===0?'':'+')+award.value.toLocaleString('en-US')+unit;
   let bottomLabel=u<1?label:p.upgrade?'EXJP CHANCE EARNED':amount;
   if(f.brake)bottomLabel='FINAL REEL';
   if(i===0&&u===1&&p.small&&!ex)bottomLabel=[...p.digits].join(' + ')+' = '+award.value+balls;
@@ -311,7 +311,7 @@ export class ChanceShow{
     // A receipt already settled by an older hall is still paid at its
     // original value. Never invent new digits for those historical prizes.
     if(i===0&&!award.reels){this.api.celebrate(award,major);done();return}
-    const quiet=this.api.quiet(),duel=this.api.duel();
+    const quiet=this.api.quiet(),duel=!!award.duel;
     this.el.classList.toggle('duelAward',duel);
     this.el.hidden=false;this.el.dataset.board=MACHINES[i].id;
     const stage=ex=>{
@@ -380,7 +380,8 @@ export class ChanceShow{
           settled=true;this.el.dataset.phase=upgrade?'upgrade':'result';
           if(!upgrade)this.el.dataset.win=kind;
           if(i===0)this.el.dataset.reels=upgrade?'999':award.reels;
-          $('awardText').textContent=i===0?dragonResult(award,upgrade):upgrade?'Upgrade to EXJP Chance':kind+' · +'+award.value+' balls';
+          const label=i===0?dragonResult(award,upgrade):upgrade?'Upgrade to EXJP Chance':kind+' · +'+award.value+' balls';
+          $('awardText').textContent=duel?label.replace(/ball(s?)/,'point$1'):label;
           cue(upgrade?'upgrade':major?'win':award.value?'pay':'empty');
           if(!upgrade)this.api.celebrate(award,major);
         }

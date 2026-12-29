@@ -1,4 +1,4 @@
-TAMAYA PACHINKO  •  Optional private hall  •  1.9.1
+TAMAYA PACHINKO  •  Optional private hall  •  1.9.2
 =================================================
 
 The website and Windows game use one online hall by default.

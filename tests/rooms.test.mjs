@@ -7,6 +7,7 @@ import {handlePlayer} from '../pool-service/lib/player.mjs';
 import {RoomPublisher,roomAddress} from '../web/room-directory.mjs';
 import {basePool,playPool,settle,chanceRates} from '../web/progressive.mjs';
 import {Simulation} from '../web/sim.mjs';
+import {Race} from '../web/race.mjs';
 
 async function directory(t){
   const db=new Store(':memory:',schema);
@@ -22,6 +23,7 @@ async function directory(t){
       account:{progress:0,history:[],pending:'',chances:0,earned:0,exWins:0,jpWins:0}};
     const start=await request({action:'start',initial});
     assert.equal(start.revision,0);
+    request.tag=start.scoreTag;
     return request;
   };
   const host=await join('owner','Browser'),guest=await join('guest','Windows');
@@ -156,6 +158,86 @@ test('rooms snapshot solo on first start, share with guests and retain their own
   assert.equal(solo().misses,1);
   assert.equal(solo().jp,1800.05);
 });
+test('every chance tier is paid once to its room seat and never to the solo tray',async t=>{
+  const {host,guest,db}=await directory(t);
+  const roomKey='1'.repeat(32),roundKey='2'.repeat(32);
+  const roster=[{id:0,tag:host.tag},{id:3,tag:guest.tag}];
+  const start={op:'begin',roomKey,roundKey,roster};
+  const solo={...basePool(),jp:1356.65,ex:7894.25};
+  db.prepare('UPDATE pools SET state=?').bind(JSON.stringify(solo)).run();
+  assert.equal((await host({...start,roster:[roster[0],roster[0]]})).error,'invalid');
+  assert.equal((await guest(start)).error,'invalid');
+  assert.deepEqual((await host(start)).meters.scores.rows.map(s=>s.points),[0,0]);
+  // The four boards produce JP, EXJP, small and medium respectively,
+  // then a zero-value Dragon upgrade. No production odds are changed.
+  const rolls=[0,chanceRates[1].jp,0,9999,2,chanceRates[3].jp,9999,1,chanceRates[0].jp,9999,0];
+  t.mock.method(crypto,'getRandomValues',arr=>{assert.ok(rolls.length);arr[0]=rolls.shift();return arr});
+  const {save,revision}=await guest({action:'start'});
+  save.account.pending='!rdovwkabcrd';save.account.roomKeys=[roomKey];save.account.roomRounds=[roundKey];
+  const packet={action:'save',ticket:randomUUID(),revision,save,points:999999,tag:host.tag};
+  const result=await guest(packet);
+  assert.equal(result.wallet,1000);
+  assert.deepEqual(result.pool,solo);
+  assert.deepEqual(result.awards.map(a=>[a.kind,a.value,a.points]),[
+    ['JP',1356,true],['EXJP',7894,true],['small',8,true],['medium',40,true],['medium',0,true]]);
+  const total=1356+7894+8+40;
+  assert.equal(rolls.length,0);
+  assert.deepEqual(await guest(packet),result);
+  assert.deepEqual(result.meters.scores.rows.map(s=>[s.points,s.draws]),[[0,0],[total,5]]);
+  assert.equal(result.meters.jp,1000);assert.equal(result.meters.ex,5000);
+  assert.deepEqual((await host(start)).meters.scores,result.meters.scores);
+  assert.deepEqual((await host({op:'meters',roomKey})).meters,result.meters);
+  const next=await guest({action:'start'});
+  assert.equal(next.save.wallet,1000);assert.equal(next.save.account.earned,0);
+  assert.equal(next.save.account.matchPoints,total);
+  assert.ok(next.save.account.history.every(a=>a.duel&&a.points));
+  assert.ok(next.save.returns.every(p=>p.chances===0));
+  const rematch=await host({...start,roundKey:'3'.repeat(32)});
+  assert.equal(rematch.meters.jp,1000);assert.equal(rematch.meters.ex,5000);
+  assert.deepEqual(rematch.meters.scores.rows.map(p=>p.points),[0,0]);
+  // A delayed previous-round receipt still belongs to the old score.
+  next.save.account.pending='rd';
+  rolls.push(9999,284);
+  const delayed=await guest({action:'save',save:next.save,revision:next.revision,ticket:randomUUID()});
+  assert.equal(delayed.wallet,1000);
+  assert.equal(delayed.roundKey,roundKey);
+  assert.deepEqual(delayed.meters.scores,rematch.meters.scores);
+});
+
+// These launch sequences earn one real chance per player on each cabinet.
+for(const [board,seed,power] of [[0,4,7],[1,7,0],[2,5,30],[3,6,33]]){
+  test('cabinet '+board+' reconciles both scoreboards with the room receipts',async t=>{
+    const {host,guest}=await directory(t);
+    const roomKey='d'.repeat(32),roundKey='e'.repeat(32);
+    const roster=[{id:0,tag:host.tag},{id:1,tag:guest.tag}];
+    await host({op:'begin',roomKey,roundKey,roster});
+    const packets=[[],[]],points=[];
+    const games=roster.map(({id})=>new Race(board,seed,0,m=>packets[id].push(m),null,
+      {tray:35,seconds:17},roster,id,roundKey));
+    for(const game of games)game.advance(27000,true,power);
+    for(const [id,send] of [host,guest].entries()){
+      const game=games[id];
+      for(const msg of packets[1-id])game.receive(msg,27000,1-id);
+      assert.equal(game.completed,false);
+      const {save,revision}=await send({action:'start'});
+      save.account.pending=game.tracks.get(id).stream;
+      save.account.roomKeys=[roomKey];save.account.roomRounds=[roundKey];
+      const receipt=await send({action:'save',save,revision,ticket:randomUUID()});
+      assert.equal(receipt.wallet,1000);
+      assert.equal(receipt.awards.length,1);
+      points.push(receipt.awards[0].value);
+    }
+    const {meters}=await host({op:'meters',roomKey});
+    for(const game of games){
+      assert.ok(game.acceptScores(meters));
+      assert.equal(game.completed,true);
+      assert.equal(game.score,game.mine.prizes+points[game.self]);
+      assert.equal(game.balance,35-game.mine.shots);
+    }
+    assert.deepEqual(games[0].standings(),games[1].standings());
+  });
+}
+
 test('legacy clients cannot contribute to solo pots with unscoped match events',async t=>{
   const {host}=await directory(t);
   const {save,revision}=await host({action:'start'});

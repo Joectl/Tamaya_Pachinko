@@ -23,7 +23,8 @@
 .adSummary{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(110deg,#37242a,#1f1d25);border:1px solid #ebbc7d47;border-radius:12px;padding:16px}
 .adSummary>div:first-child{margin-right:auto;min-width:0;font-size:19px}
 .adAmount{font:700 28px/1 var(--tall);color:var(--gold);text-align:right}
-.adMetrics,.adPots{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.adMetrics,.adPots{display:grid;gap:10px}
+.adMetrics{grid-template-columns:repeat(5,minmax(0,1fr))}
 .adMetrics>div{padding:12px;border-radius:9px;background:#07070d70}
 .adMetrics strong{display:block;font:700 22px/1.25 var(--tall);overflow-wrap:anywhere}
 #hallAdmin .groupTitle{margin:12px 0 0;color:var(--gold)}
@@ -49,6 +50,7 @@
   #sheet:has(#hallAdmin) .paper{padding:20px 15px}
   .adPots{grid-template-columns:1fr}
   .adMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adMetrics>div:last-child:nth-child(odd){grid-column:1/-1}
   #hallAdmin .tabbar button{padding:8px 5px;font-size:13px}
   #hallAdmin .adHead,#adSearch,.adFoot{gap:7px;font-size:13px}
   #hallAdmin .secondary,#hallAdmin .smButton{font-size:14px;padding:9px}

@@ -126,7 +126,7 @@ def run():
                 for a in (p,q):print(a.locator('body').inner_text()[-800:],flush=True)
                 raise
             shot(p,'online_results')
-            assert 'reserved spins' in p.locator('#content').text_content()
+            assert 'chance points' in p.locator('#content').text_content()
             numbers=lambda page:[int(x.replace(',','')) for x in page.locator('.finalScores li b').all_inner_texts()]
             assert len(numbers(p))==2 and numbers(p)==numbers(q) and min(numbers(q))>=0
             print('Match verified',numbers(p),flush=True)

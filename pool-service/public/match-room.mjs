@@ -3,10 +3,11 @@ import {validPool} from './progressive.mjs';
 import {MACHINES} from './machines.mjs';
 
 // Match transport is versioned separately from the hall's draw protocol.
-export const MATCH_PROTOCOL=12;
+export const MATCH_PROTOCOL=13;
 export const prefix='tamaya-pachi-v'+MATCH_PROTOCOL+'-';
 export const cleanName=v=>Array.from(String(v).replace(/[^\p{L}\p{N} ._'\-]/gu,'').trim()).slice(0,16).join('').trimEnd();
 const now=()=>performance.now();
+const validTag=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v);
 const validId=n=>Number.isInteger(n)&&n>=0&&n<MAX_PLAYERS;
 const validName=v=>typeof v==='string'&&v.length<=32&&!!cleanName(v)&&cleanName(v)===v;
 const badRoom='The room sent invalid match data.';
@@ -31,7 +32,7 @@ export class MatchRoom{
     this.jackpots=null;this.preparing=false;
     this.role=role;this.name=name;this.index=index;this.rules={...rules};
     this.id=this.host?0:null;
-    this.members=this.host?[{name,id:0,ready:true,wins:0}]:[];
+    this.members=this.host?[{name,id:0,tag:this.api.scoreTag,ready:true,wins:0}]:[];
     this.revision=0;this.round=0;this.synced=this.host;this.offset=0;this.ping=0;
     this.mode='connecting';this.editing=false;
   }
@@ -56,7 +57,7 @@ export class MatchRoom{
       if(!live()||link.opened)return;
       link.opened=true;
       link.last=now();
-      if(!this.host)this.send(link,{t:'hello',v:MATCH_PROTOCOL,name:this.name,invite:this.code||''});
+      if(!this.host)this.send(link,{t:'hello',v:MATCH_PROTOCOL,name:this.name,tag:this.api.scoreTag,invite:this.code||''});
       this.probe(link);
     };
     channel.on('open',opened);
@@ -122,6 +123,7 @@ export class MatchRoom{
     if(this.host){
       if(m.t==='hello'&&!link.joined&&this.mode==='lobby'){
         if(m.v!==MATCH_PROTOCOL||!validName(m.name))throw Error(badRoom);
+        if(this.api.rooms&&(!validTag(m.tag)||this.members.some(p=>p.tag===m.tag)))throw Error(badRoom);
         if(this.privateRoom&&(!this.code||m.invite!==this.code)){
           this.send(link,{t:'private'});
           setTimeout(()=>this.lost(link,'Private room'),350);
@@ -134,10 +136,16 @@ export class MatchRoom{
           do{name=Array.from(m.name).slice(0,12).join('')+' '+n++}
           while(this.members.some(p=>p.name.toLowerCase()===name.toLowerCase()));
         }
-        this.members.push({id:link.id,name,ready:false,wins:0});
+        this.members.push({id:link.id,name,tag:m.tag,ready:false,wins:0});
         this.sync();return;
       }
       if(!link.joined)throw Error(badRoom);
+      if(m.t==='scored'){
+        if(this.mode==='race'&&m.round===this.round&&m.seed===this.race.seed){
+          link.scored=true;this.checkEnd();
+        }
+        return;
+      }
       if(m.t==='ready'){
         if((this.mode==='lobby'||this.mode==='results')&&m.revision===this.revision&&m.round===this.round){
           this.members.find(p=>p.id===link.id).ready=m.yes===true;this.sync();
@@ -157,7 +165,8 @@ export class MatchRoom{
         if(start<now()-3000||start>now()+8000)throw Error('Room clocks are out of sync. Rejoin the room.');
         if(this.api.rooms){
           if(!m.jackpots||typeof m.jackpots.key!=='string'||!/^[a-f0-9]{32}$/.test(m.jackpots.key)||
-             !validPool(m.jackpots.meters)||this.jackpots&&this.jackpots.key!==m.jackpots.key)throw Error(badRoom);
+             !validPool(m.jackpots.meters)||!validTag(m.jackpots.roundKey)||
+             this.jackpots&&(this.jackpots.key!==m.jackpots.key||this.jackpots.roundKey===m.jackpots.roundKey))throw Error(badRoom);
           this.jackpots=m.jackpots;
         }
         this.begin(m.seed,start);return;
@@ -188,13 +197,16 @@ export class MatchRoom{
          Number.isSafeInteger(p.wins)&&p.wins>=0)||m.members[0].id!==0||
        !m.members.some(p=>p.id===m.id)||new Set(m.members.map(p=>p.id)).size!==m.members.length||
        (this.id!==null&&this.id!==m.id))throw Error(badRoom);
+    if(this.api.rooms&&(!m.members.every(p=>validTag(p.tag))||
+       new Set(m.members.map(p=>p.tag)).size!==m.members.length||
+       m.members.find(p=>p.id===m.id)?.tag!==this.api.scoreTag))throw Error(badRoom);
     if(this.mode==='race'||m.results&&this.mode!=='results')throw Error(badRoom);
     if(this.mode==='results'&&!m.results){this.api.hide();this.race=null;this.api.exit()}
     link.joined=true;
     this.privateRoom=m.privateRoom;
     this.id=m.id;this.index=m.index;this.revision=m.revision;this.round=m.round;
     this.rules={tray:m.rules.tray,seconds:m.rules.seconds};
-    this.members=m.members.map(({id,name,ready,wins})=>({id,name,ready,wins}));
+    this.members=m.members.map(({id,name,tag,ready,wins})=>({id,name,tag,ready,wins}));
     this.mode=m.results?'results':'lobby';this.render();
   }
   readyClick(){
@@ -208,14 +220,15 @@ export class MatchRoom{
     this.begin(number,when);
   }
   begin(number,start){
-    this.mode='race';this.round++;this.verified=false;
+    this.mode='race';this.round++;this.verified=false;this.confirmed=false;
+    for(const link of this.links.values())link.scored=false;
     for(const p of this.members)p.ready=p.id===0;
     this.api.hide();
     const send=frame=>{
       const packet={...frame,round:this.round,id:this.id};
       if(this.host)this.broadcast(packet);else this.send(this.links.get(0),packet);
     };
-    this.race=new Race(this.index,number,start,send,this.api.event,this.rules,this.members,this.id);
+    this.race=new Race(this.index,number,start,send,this.api.event,this.rules,this.members,this.id,this.jackpots?.roundKey);
     this.race.lastTime=now();
     this.api.enter(this.race,this.jackpots);
     clearInterval(this.backup);
@@ -226,16 +239,34 @@ export class MatchRoom{
   step(firing,power){
     if(this.mode!=='race')return;
     const time=now(),r=this.race;
+    const wasDone=r.localComplete;
     r.advance(time,firing,power,this.api.dragonBonus?.());
+    if(!wasDone&&r.localComplete)this.api.flush?.();
     if(time-r.start>(r.duration+32)*1000){
       if(this.host){
-        for(const [id,remote] of r.remotes)if(!remote.done&&this.links.has(id))this.lost(this.links.get(id),'Timed out');
+        for(const [id,remote] of r.remotes){
+          if(this.mode!=='race')return;
+          if(!remote.done&&this.links.has(id))this.lost(this.links.get(id),'Timed out');
+        }
+        if(this.mode==='race'&&r.roundKey){this.fail('The hall could not verify all match awards. No winner was declared.');return}
       }else if(!this.verified){this.fail('The owner did not finish the round in time.');return}
     }
     this.checkEnd();
   }
   checkEnd(){
-    if(this.mode!=='race'||!this.race.completed||(!this.host&&!this.verified))return;
+    if(this.mode!=='race'||!this.race.completed)return;
+    if(this.race.roundKey){
+      // Finish only after each connected cabinet has read the final hall
+      // totals. A rematch may replace the score sheet immediately.
+      if(this.api.revealing?.()&&!document.hidden&&now()-this.race.start<(this.race.duration+25)*1000)return;
+      if(this.host){
+        if([...this.links.values()].some(l=>!l.scored))return;
+      }else if(!this.confirmed){
+        this.confirmed=true;
+        this.send(this.links.get(0),{t:'scored',round:this.round,seed:this.race.seed});
+      }
+    }
+    if(!this.host&&!this.verified)return;
     clearInterval(this.backup);this.mode='results';
     if(this.host)this.broadcast({t:'finish',round:this.round});
     this.final=this.race.standings();

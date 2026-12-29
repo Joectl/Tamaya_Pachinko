@@ -35,9 +35,9 @@ async function details(db,id){
     return {shots:c?.shots??0,hits:c?.hits??0,bonuses:c?.jackpots??0,prizes:c?.prizes??0,
       soloShots:r?.shots??0,regular:r?.regular??0,awards:r?.chances??0};
   });
-  const history=(a?.history||[]).map(({board,stage,kind,value,time,reels,duel})=>
-    ({board,stage,kind,value,time,reels,duel:duel===true}));
-  return {account:profile(p),machines,history,chances:a?.chances??0,earned:a?.earned??0,
+  const history=(a?.history||[]).map(({board,stage,kind,value,time,reels,duel,points})=>
+    ({board,stage,kind,value,time,reels,duel:duel===true,points:points===true}));
+  return {account:profile(p),machines,history,chances:a?.chances??0,earned:a?.earned??0,matchPoints:a?.matchPoints??0,
     jpWins:a?.jpWins??0,exWins:a?.exWins??0};
 }
 const readPool=db=>db.prepare('SELECT state,version FROM pools WHERE id=1').first();

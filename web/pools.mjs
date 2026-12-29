@@ -31,6 +31,7 @@ export class Pools{
     this.api=api;
     this.account=accountFrom(saved);this.unrevealed=null;
     this.show=new ChanceShow({...api,celebrate:(x,major)=>{
+      if(x.duel&&this.room)this.shownPoints+=x.value;
       this.unrevealed=null;this.update();api.celebrate(x,major);
     }});
     this.sample=null;this.awards=[];this.animating=false;this.active=null;this.running=false;
@@ -83,7 +84,8 @@ export class Pools{
   get held(){
     // Persist the winning receipt immediately. Let the player see the draw
     // finish before the tray counter reveals its value.
-    return this.awards.reduce((n,x)=>n+x.value,this.unrevealed?.value||0);
+    const held=x=>x&&!x.duel?x.value:0;
+    return this.awards.reduce((n,x)=>n+held(x),held(this.unrevealed));
   }
   revealed(a=this.current){
     // The award log and lifetime totals follow the same reveal as the tray.
@@ -92,8 +94,9 @@ export class Pools{
     const pending=new Set(this.awards);
     if(this.unrevealed)pending.add(this.unrevealed);
     const visible={...a,history:a.history.filter(x=>!pending.has(x)),
-      earned:a.earned-this.held,chances:a.chances-pending.size};
+      earned:a.earned-this.held,matchPoints:a.matchPoints||0,chances:a.chances-pending.size};
     for(const item of pending){
+      if(item.duel)visible.matchPoints-=item.value;
       if(item.kind==='JP')visible.jpWins--;
       if(item.kind==='EXJP')visible.exWins--;
     }
@@ -136,17 +139,26 @@ export class Pools{
     this.credit(a,award);this.update();
   }
   enterRoom(jackpots){
-    this.room=jackpots;this.nextRead=0;
+    this.room=jackpots;this.shownPoints=0;this.nextRead=0;
     const a=this.account;
     a.roomKeys??=Array.from(a.pending.match(/!/g)||[],()=>null);
+    a.roomRounds??=a.roomKeys.map(()=>null);
     a.roomKeys.push(jackpots.key);
+    a.roomRounds.push(jackpots.roundKey);
     this.mark('!');
     this.api.persist();
   }
-  leaveRoom(){this.room=null;this.nextRead=0}
+  leaveRoom(){
+    if(this.active?.duel||this.awards.some(x=>x.duel))this.cancelBanner();
+    this.room=null;this.nextRead=0;
+  }
   meters(pool){return this.api.duel()&&this.room?this.room.meters:playPool(pool,this.api.duel())}
   acceptRoom(key,meters){
-    if(this.room?.key===key&&validPool(meters)&&meters.version>=this.room.meters.version)this.room.meters=meters;
+    if(this.room?.key===key&&validPool(meters)&&meters.version>=this.room.meters.version&&
+       this.room.roundKey===meters.scores?.key){
+      this.room.meters=meters;
+      this.api.scores(meters);
+    }
   }
   mark(input){
     if(!validStream(input))throw Error('Invalid game outcome');
@@ -168,15 +180,17 @@ export class Pools{
     }
     this.update();
   }
-  credit(a,x){
+  credit(a,x,show=true){
     if(!validAward(x))return;
-    a.earned+=x.value;a.chances++;
+    a.chances++;
+    if(x.duel)a.matchPoints=(a.matchPoints||0)+x.value;
+    else a.earned+=x.value;
     if(x.kind==='JP')a.jpWins++;
     if(x.kind==='EXJP')a.exWins++;
     const receipt={...x,time:Date.now()};
     a.history.unshift(receipt);a.history.length=Math.min(a.history.length,20);
-    this.api.grant(x.value,a===this.sample,x);
-    if(a===this.current){
+    if(!x.duel)this.api.grant(x.value,a===this.sample,x);
+    if(show&&a===this.current){
       this.awards.push(receipt);
       if(this.awards.length>15)this.awards.splice(1,1);
       this.banner();
@@ -221,18 +235,21 @@ export class Pools{
   }
   applyReceipt(result){
     const a=this.account;
-    if(a.roomKeys)a.roomKeys.splice(0,(a.pending.slice(0,result.count).match(/!/g)||[]).length);
+    const markers=(a.pending.slice(0,result.count).match(/!/g)||[]).length;
+    a.roomKeys?.splice(0,markers);
+    a.roomRounds?.splice(0,markers);
     if(result.roomKey)this.acceptRoom(result.roomKey,result.meters);
     a.pending=a.pending.slice(result.count);
     a.progress=result.progress;
-    for(const prize of result.awards)this.credit(a,prize);
+    const currentRound=this.room&&result.roomKey===this.room.key&&result.roundKey===this.room.roundKey;
+    for(const prize of result.awards)this.credit(a,prize,!!prize.duel?!!currentRound:!this.room);
     if(result.pool.version>=a.pool.version)a.pool=result.pool;
     this.update();
     if(a.pending.length)this.api.persist();
   }
   async pump(){
     const a=this.account,now=Date.now();
-    if(this.running||!this.endpoint||this.nextCheck>now||this.nextRead>now||document.hidden)return;
+    if(this.running||!this.endpoint||this.nextCheck>now||this.nextRead>now||(document.hidden&&!this.room))return;
     this.running=true;
     try{
       if(this.api.duel()&&this.room){
@@ -241,7 +258,7 @@ export class Pools{
         if(this.room?.key!==key)return;
         if(!validPool(result.meters))throw Error('Unavailable');
         this.acceptRoom(key,result.meters);
-        this.connected=true;this.trouble=0;this.nextRead=Date.now()+2200;
+        this.connected=true;this.trouble=0;this.nextRead=Date.now()+(this.api.finishing()?550:2200);
         return;
       }
       const r=await fetch(this.endpoint,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
@@ -272,7 +289,7 @@ export class Pools{
   info(){
     const a=this.revealed(),i=this.api.board(),p=this.meters(a.pool);
     const rules=MACHINES.map((m,j)=>'<div class="'+(i===j?'active':'')+'" style="--tone:'+['#ffaf77','#ffb3dd','#87e3ff','#79eacb'][j]+'"><strong>'+m.name+' · '+reveal[j]+'</strong>'+qualify[j]+'</div>').join('');
-    const history=a.history.slice(0,10).map(x=>'<li><span>'+new Date(x.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+MACHINES[x.board].name+(x.duel?' · Match · ':' · ')+(x.reels?(x.stage==='EXJP'?'999 → ':'')+x.reels+' · ':'')+x.stage+(x.kind==='JP'||x.kind==='EXJP'?' win':' Chance')+'</span><strong>'+(x.value?'+'+fmt(x.value):'0 balls')+'</strong></li>').join('');
+    const history=a.history.slice(0,10).map(x=>'<li><span>'+new Date(x.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+MACHINES[x.board].name+(x.duel?' · Match · ':' · ')+(x.reels?(x.stage==='EXJP'?'999 → ':'')+x.reels+' · ':'')+x.stage+(x.kind==='JP'||x.kind==='EXJP'?' win':' Chance')+'</span><strong>'+(x.points?'+'+fmt(x.value)+' pts':x.value?'+'+fmt(x.value):'0 balls')+'</strong></li>').join('');
     const odds=chanceRates[i],name=MACHINES[i].name;
     const row=(message,rate)=>'<span>'+message+'</span><strong>'+rateText(rate)+'</strong>';
     this.api.modal('Progressive jackpots','JP & EXJP',
@@ -289,7 +306,7 @@ export class Pools{
       '<div class="odds">'+row(i===0?'777 wins EXJP':'Win the EXJP pot',odds.ex)+
       row(i===0?'Win the number shown':'Win 25, 40 or 60 balls',odds.medium)+'</div>'+
       (i===0?'<p class="fine">Three in four regular pairs match on the first two reels. Among ordinary bonuses, the first two match and the third differs on 20.37% of JP spins and 19.02% of EXJP spins. These draws favor 77, and JP also favors 99. All legal stops are possible. The win and upgrade rates stay fixed.</p>':'')+
-      '<p class="fine">JP resets to 1,000.00 and EXJP to 5,000.00. For example, 1,002.95 pays 1,002 balls. Odds vary by machine because some earn more chances per shot. All chance awards go to your solo tray, including during matches. They do not affect match scores.</p>'+
+      '<p class="fine">JP resets to 1,000.00 and EXJP to 5,000.00. For example, 1,002.95 pays 1,002 balls. Odds vary by machine because some earn more chances per shot. In a match every chance award adds points to your score. Solo draws pay balls into your tray.</p>'+
       '<p class="fine">'+(this.sample?'Debug changes use an isolated copy. No test results enter the shared pool.':this.detail)+(a.pending.length?' Pending game events: '+a.pending.length+'.':'')+'</p>'+
       '<div class="groupTitle">Your awards</div><p><strong>'+fmt(a.earned)+'</strong> balls · '+a.chances+' chances · '+a.jpWins+' JP · '+a.exWins+' EXJP</p>'+
       (history?'<ul class="history">'+history+'</ul>':'<p class="fine">Your next chance result will appear here.</p>')+

@@ -1,4 +1,4 @@
-import {handleRooms,validRoomKey} from './rooms.mjs';
+import {handleRooms,validRoomKey,scoreTag,recordDraws} from './rooms.mjs';
 import {basePool,settle,ballCount,validAward,validProgress,validStream} from './progressive.mjs';
 
 const key=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
@@ -48,8 +48,14 @@ function validateChange(old,s,reduced){
 }
 function award(s,x,now){
   const a=s.account;
-  a.chances++;a.earned+=x.value;s.wallet+=x.value;
-  if(!x.duel)s.returns[x.board].chances+=x.value;
+  a.chances++;
+  if(x.duel){
+    x.points=true;
+    a.matchPoints=(a.matchPoints||0)+x.value;
+  }else{
+    a.earned+=x.value;s.wallet+=x.value;
+    s.returns[x.board].chances+=x.value;
+  }
   if(x.kind==='JP')a.jpWins++;
   if(x.kind==='EXJP')a.exWins++;
   a.history.unshift({...x,time:now});
@@ -68,6 +74,11 @@ async function save(db,id,m,auth){
   const stream=match?input.match(/^(?:![a-z]{0,39}|[a-z]{1,40})/)[0]:(input.match(/^[A-Z]{1,40}/)?.[0]||'');
   const keys=s.account.roomKeys??[];
   if(!Array.isArray(keys)||keys.length>(input.match(/!/g)||[]).length||!keys.every(k=>k===null||validRoomKey(k)))return invalid;
+  const supplied=s.account.roomRounds??[];
+  if(!Array.isArray(supplied)||supplied.length>keys.length||!supplied.every(k=>k===null||validRoomKey(k)))return invalid;
+  // A cabinet from before match scoring may have only queued room keys.
+  const rounds=keys.map((_,i)=>supplied[i]??null);
+  const tag=match?await scoreTag(session):null;
   if(stream&&!validStream(stream))return invalid;
   for(let attempt=0;attempt<8;attempt++){
     const [profile,hall]=await db.batch([row(db,readPlayer,id),db.prepare(current)]);
@@ -81,6 +92,7 @@ async function save(db,id,m,auth){
     }
     const old=JSON.parse(p.state);
     if(old.account.roomKeys?.some((k,i)=>k!==keys[i]))return invalid;
+    if(old.account.roomRounds?.some((k,i)=>k!==rounds[i]))return invalid;
     const next=structuredClone(s);
     if(!validateChange(old,next,p.receipt&&JSON.parse(p.receipt).adjustment<0)||!input.startsWith(old.account.pending))return invalid;
     // An admin edit applies to the last committed balance. The active client
@@ -94,6 +106,7 @@ async function save(db,id,m,auth){
     const pool=JSON.parse(live.state);
     const markerAtStart=stream.startsWith('!');
     const roomKey=(markerAtStart?keys[0]:old.account.roomKey)||null;
+    const roundKey=(markerAtStart?rounds[0]:old.account.roundKey)||null;
     const room=match&&roomKey?await row(db,'SELECT state,version FROM match_pots WHERE id=?',roomKey).first():null;
     // Old clients and late receipts from expired rooms use isolated meters.
     // They can never fall back to contributing to the solo pot.
@@ -102,12 +115,13 @@ async function save(db,id,m,auth){
     const draw=stream?settle(source,old.account.progress,stream):{pool,progress:old.account.progress,awards:[]};
     const solo=match?pool:draw.pool;
     next.account={...old.account,pool:solo,progress:draw.progress,pending:input.slice(stream.length),
-      roomKey,roomKeys:keys.slice(markerAtStart?1:0)};
+      roomKey,roundKey,roomKeys:keys.slice(markerAtStart?1:0),roomRounds:rounds.slice(markerAtStart?1:0)};
+    if(room&&roundKey)recordDraws(draw.pool.match,roundKey,tag,stream,draw.awards);
     if(match)next.account.legacyMeters=room?null:draw.pool.match;
     for(const x of draw.awards)award(next,x,now);
     const result={ticket:m.ticket,revision:p.revision+1,pool:solo,progress:draw.progress,
       count:stream.length,awards:draw.awards,now,wallet:next.wallet,adjustment};
-    if(match){result.roomKey=roomKey;result.meters=draw.pool.match}
+    if(match){result.roomKey=roomKey;result.roundKey=roundKey;result.meters=draw.pool.match}
     const marker=random(),commands=[];
     const guard=' AND EXISTS (SELECT 1 FROM players WHERE id=? AND active=? AND revision=? AND edited_balance IS ?)';
     const params=[id,session,p.revision,p.edited_balance];
@@ -150,7 +164,7 @@ export async function handlePlayer(db,m,auth){
         first,first,session,platform,now,id,first?1:0,session,now-timeout,m.takeover===true?1:0,hash,now)
     ]);
     const p=claimed.results[0];
-    return p?{save:JSON.parse(p.state),revision:p.revision}:{error:'occupied'};
+    return p?{save:JSON.parse(p.state),revision:p.revision,scoreTag:await scoreTag(session)}:{error:'occupied'};
   }
   if(m.action==='ping'){
     const p=await row(db,'UPDATE players SET seen=? WHERE id=? AND active=? RETURNING edited_balance IS NOT NULL AS sync',now,id,session).first();

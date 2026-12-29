@@ -1,6 +1,6 @@
 import {ROUND,STEP,SETTLE,clamp} from './machines.mjs';
 import {Simulation,MAX_BALL_TIME} from './sim.mjs';
-import {SPIN_CAPACITY} from './progressive.mjs';
+import {SPIN_CAPACITY,settle,basePool} from './progressive.mjs';
 import {chanceTime} from './timing.mjs';
 
 // Each peer independently observes a qualifying 777 in its replay. Only
@@ -54,11 +54,22 @@ function finishSpins(sim){
   sim.event=fn;
 }
 
+// Replay the same qualification rules using fixed non-jackpot rolls. We
+// check the number of draws, never try to predict a server prize value.
+function expectedDraws(stream){
+  let progress=0,count=0;
+  for(let i=0;i<stream.length;i+=40){
+    const result=settle(basePool(),progress,stream.slice(i,i+40),n=>n-1);
+    count+=result.awards.length;progress=result.progress;
+  }
+  return count;
+}
+const outcomeKinds=new Set(['catch','drain','recover','result','finalBall','finalSpin']);
 // All players integrate the same fixed-step board. The wire format includes
 // increasing ticks, launch inputs and bounded bonus holds. Scores aren't accepted
 // as inputs. The end-of-round totals are checked against the local replay.
 export class Race {
-  constructor(index,seed,start,send,events,rules=DEFAULT_RULES,players=[{id:0},{id:1}],self=0){
+  constructor(index,seed,start,send,events,rules=DEFAULT_RULES,players=[{id:0},{id:1}],self=0,roundKey=null){
     if(!validRules(rules)||players.length<2||players.length>MAX_PLAYERS||
        new Set(players.map(p=>p.id)).size!==players.length||!players.some(p=>p.id===self))
       throw Error('Invalid match rules or player list.');
@@ -72,13 +83,25 @@ export class Race {
     this.seed=seed;
     this.start=start;
     this.send=send;
-    const local=cabinet(index,seed,events);
+    this.roundKey=roundKey;
+    this.scoreVersion=-1;
+    this.tracks=new Map();
+    const observe=(id,callback)=>{
+      if(!roundKey)return callback;
+      const track={stream:'!',points:0,draws:0,received:0,misses:0};
+      this.tracks.set(id,track);
+      return (kind,data)=>{
+        if(outcomeKinds.has(kind))track.stream+=(data.code||'M').toLowerCase();
+        callback?.(kind,data);
+      };
+    };
+    const local=cabinet(index,seed,observe(self,events));
     this.mine=local.sim;
     this.localClock=local.clock;
     // Replays have independent physics, input cursors and bonus clocks.
     // Only the local cabinet emits events that can credit this account.
     for(const p of players)if(p.id!==self){
-      this.remotes.set(p.id,{...cabinet(index,seed,null),seen:0,done:false});
+      this.remotes.set(p.id,{...cabinet(index,seed,observe(p.id,null)),seen:0,done:false});
     }
     this.firstRemote=this.remotes.keys().next().value;
     this.rushPaused=false;
@@ -96,15 +119,49 @@ export class Race {
     remote.done=true;
     this.players.find(p=>p.id===id).left=true;
   }
-  standings(){
+  // Only authenticated player receipts and direct hall reads enter here.
+  // A room owner's "go" packet and peer tallies cannot supply bonus points.
+  acceptScores(meters){
+    const board=meters?.scores;
+    if(!this.roundKey||board?.key!==this.roundKey||!Number.isSafeInteger(meters.version)||
+       this.scoreVersion>meters.version||!Array.isArray(board.rows)||board.rows.length!==this.players.length)return false;
+    const updates=[];
+    for(const p of this.players){
+      const row=board.rows.find(q=>q.id===p.id&&q.tag===p.tag);
+      const track=this.tracks.get(p.id);
+      if(!row||![row.points,row.events,row.draws,row.misses].every(n=>Number.isSafeInteger(n)&&n>=0)||
+        row.points<track.points||row.events<track.received||row.draws<track.draws)return false;
+      updates.push([track,row]);
+    }
+    for(const [track,row] of updates){
+      track.points=row.points;track.draws=row.draws;track.received=row.events;track.misses=row.misses;
+    }
+    this.scoreVersion=meters.version;
+    return true;
+  }
+  get settled(){
+    if(!this.roundKey)return true;
+    return this.players.every(p=>{
+      if(p.left)return true;
+      const t=this.tracks.get(p.id);
+      if(t.received!==t.stream.length)return false;
+      t.expected??=expectedDraws(t.stream);
+      t.expectedMisses??=(t.stream.match(/m/g)||[]).length;
+      return t.expected===t.draws&&t.expectedMisses===t.misses;
+    });
+  }
+  points(id){return this.tracks.get(id)?.points||0}
+  get score(){return this.mine.prizes+this.points(this.self)}
+  standings(shown=Infinity){
     const rows=this.players.map(p=>{
       const s=p.id===this.self?this.mine:this.remotes.get(p.id).sim;
-      return {...p,score:s.prizes,shots:s.shots,bonuses:s.jackpots};
+      const chance=Math.min(this.points(p.id),p.id===this.self?shown:Infinity);
+      return {...p,score:s.prizes+chance,regular:s.prizes,chance,shots:s.shots,bonuses:s.jackpots};
     }).sort((a,b)=>Number(a.left)-Number(b.left)||b.score-a.score||a.id-b.id);
     rows.forEach((row,i)=>{row.rank=row.left?null:i&&row.score===rows[i-1].score?rows[i-1].rank:i+1});
     return rows;
   }
-  get completed(){return this.localComplete&&this.remoteComplete}
+  get completed(){return this.localComplete&&this.remoteComplete&&this.settled}
   get seconds(){return Math.max(0,this.duration-(this.lastTime-this.start)*.001)}
   get settling(){return this.mine.tick>=this.playTicks}
   get playing(){return this.lastTime>=this.start && !this.settling && this.mine.shots<this.supply}

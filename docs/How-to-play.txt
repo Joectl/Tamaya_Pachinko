@@ -1,4 +1,4 @@
-TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.1
+TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.2
 ===========================================
 
 Visit https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play
@@ -222,7 +222,7 @@ to continue from your last online save.
 ONLINE MATCH
 ------------
 Rooms support 2 to 8 players, including the owner. Everyone needs Tamaya
-1.9.1 on Windows or the web. Reload the web game if it was already open.
+1.9.2 on Windows or the web. Reload the web game if it was already open.
 
 To join, open Online match and choose a display name. The Public rooms
 list shows each host, cabinet, player count, tray size and timer. Select
@@ -250,8 +250,7 @@ launched uses one shot. The cabinet limits how fast you can fire. You
 may run out of shots or time first. Bonuses do not stop the match clock.
 The live scoreboard shows all players. At zero, the last balls and
 reserved spins settle. Each device replays the launches and Dragon bonus
-pauses to verify the scores. The player with the highest machine payout
-wins. Equal scores share a rank.
+pauses to verify the scores. The player with the highest total score wins. Equal scores share a rank.
 
 At the first start, the room copies both live solo jackpots, including
 decimals. Every player in the room shares these pots. A rematch keeps
@@ -259,9 +258,12 @@ the current room totals, even after returning to the lobby. A new room
 gets a fresh copy when it starts. Misses add 0.05 JP and 0.25 EXJP to
 this room alone. A win resets only that pot in this room.
 
-Match shots are free. They never increase the solo jackpots. Chance
-awards go to the solo tray of the player who earned them and do not
-change the match score.
+Match shots are free. They never increase the solo jackpots. Your score
+includes regular prizes and every JP Chance and EXJP Chance award.
+A 25-ball prize adds 25 points. Winning JP or EXJP adds the whole
+jackpot payout. Your solo tray and shots left stay unchanged. The game
+checks the final draws before showing results. Each rematch starts with
+zero points and keeps the room jackpots.
 
 Guests can choose Rematch, then the owner selects Start rematch. To
 change the rules or invite new players between rounds, the owner selects

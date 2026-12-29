@@ -276,7 +276,7 @@ function help(tab=0){
     html+='<div class="guideMetrics"><div>Initial power<strong>'+plan.power+'%</strong></div>'+
       '<div>Estimated return<strong>'+estimates[current]+'</strong></div></div>'+
       '<p>'+advice(current)+'</p>'+
-      (race?'<div class="notice">Guided launch is available in solo play. In matches, only regular machine prizes count toward your score.</div>':
+      (race?'<div class="notice">Guided launch is available in solo play. In matches, regular prizes and JP and EXJP Chance awards all count toward your score.</div>':
       '<button class="'+(guided?'secondary':'action')+'" id="guidePlay"'+($('auto').disabled?' disabled':'')+'>'+(guided?'Stop':'Start')+' guided launch</button>'+
       '<p>Press <kbd>T</kbd> to start or stop. Turning the dial gives you control of the power and keeps Auto-launch on.</p>')+
       '<p class="fine">This estimate uses '+fmt(sampleSizes[current])+' simulated shots with standard effects and equal play on all four machines. Both jackpots are included. The long-run target is 98–100%. A single session can vary widely.</p>';
@@ -353,11 +353,11 @@ function records(){
   modal('Solo play','My records','<div class="groupTitle">Solo return since 1.3</div>'+returns+
     '<p class="fine">Includes regular prizes and solo jackpot draws. Free refills, debug play and matches are excluded. Results can swing sharply after a jackpot.</p>'+
     '<div class="groupTitle">Lifetime machine totals</div>'+html+'<p>JP wins <strong>'+a.jpWins+'</strong> &nbsp; EXJP wins <strong>'+a.exWins+'</strong></p>'+
-    '<p class="fine">Machine totals count regular payouts. JP and EXJP chance awards are tracked separately, with '+fmt(a.earned)+' balls earned.</p>'+
+    '<p class="fine">Machine totals count regular payouts. JP and EXJP chance awards are tracked separately, with '+fmt(a.earned)+' balls earned and '+fmt(a.matchPoints||0)+' match points.</p>'+
     '<button class="secondary" id="back">Back to settings</button>');$('back').onclick=settings;
 }
 function about(){
-  modal('Version 1.9.1','Tamaya Pachinko',
+  modal('Version 1.9.2','Tamaya Pachinko',
     '<p>Four original Japanese-style cabinets. All play is for virtual balls only.</p>'+
     '<p class="fine">Pachinko art by OpenAI imagegen. Original music, mechanical samples and victory cue by Sound. Metallic impacts respond to ball collisions.</p>'+
     '<p class="fine" id="serviceInfo"></p>'+
@@ -404,7 +404,7 @@ function refresh(){
     [...$('reserveRail').children].forEach((el,i)=>el.classList.toggle('lit',i<sim.queue));
   }
   const count=balance();
-  const values=[fmt(count),fmt(sim.prizes),fmt(sim.jackpots)];
+  const values=[fmt(count),fmt(race?Math.min(race.score,sim.prizes+pools.shownPoints):sim.prizes),fmt(sim.jackpots)];
   ['credit','won','jackpots'].forEach((key,i)=>{if(values[i]!==lastUi[i])put(key,values[i])});
   lastUi=values;
   $('credit').classList.toggle('long',values[0].length>=6);
@@ -427,8 +427,8 @@ function matchDisplay(){
   if(!c.hidden)c.textContent=diff>0?Math.min(3,Math.ceil(diff)):'GO!';
   put('clock',clockText(total));
   $('clock').classList.toggle('short',total<10);
-  put('stageLabel',diff>0?'Get ready':r.localComplete?'Verifying scores':r.settling?'Counting final catches':r.balance===0?'Out of shots':'Win the most balls');
-  for(const [i,p] of r.standings().entries()){
+  put('stageLabel',diff>0?'Get ready':r.localComplete?'Verifying scores':r.settling?'Counting final catches':r.balance===0?'Out of shots':'Highest score wins');
+  for(const [i,p] of r.standings(pools.shownPoints).entries()){
     const row=$('seat'+p.id);
     if(row.style.order!==String(i))row.style.order=i;
     row.classList.toggle('departed',p.left);
@@ -613,14 +613,16 @@ async function boot(){
     if(!race&&!trial){account.powers[current]=n;dirty=true}audio.tick();
   });
   dial.draw(account.powers[current]);
-  pools=new Pools(account.account,{rooms:data=>player.rooms(data),grant:(n,test,award)=>{
-    if(!test&&!award.duel)account.returns[award.board].chances+=n;
+  pools=new Pools(account.account,{rooms:data=>player.rooms(data),
+    scores:meters=>race?.acceptScores(meters),finishing:()=>!!race?.localComplete,grant:(n,test,award)=>{
+    if(award.duel)return;
+    if(!test)account.returns[award.board].chances+=n;
     addBalls(n,test);
   },persist,modal,notify,connection:chooseConnection,quiet:()=>prefs.quiet,board:()=>sim.index,art:()=>art,duel:()=>!!race,
     cue:(event,info)=>audio.chance?.trigger(event,info),endCues:()=>audio.chance?.stop(),
     celebrate:(a,big)=>{
       if(a.value===0){debug?.record(a.stage+' Chance · 000 · 0 balls');return}
-      if(!race)delta(a.value);
+      if(!!a.duel===!!race)delta(a.value);
       if(big)renderer.jackpot(a.kind==='EXJP');
       debug?.record(a.kind+'  +'+fmt(a.value));
     }});
@@ -664,7 +666,8 @@ async function boot(){
   };
   $('trial').onclick=()=>finishTrial();
   }
-  online=new Online({rooms:data=>player.rooms(data),prefs,savePrefs,index:()=>current,dragonBonus:()=>pools.rushPaused,modal,hide,enter:enterMatch,exit:exitMatch,event});
+  online=new Online({rooms:data=>player.rooms(data),scoreTag:player.scoreTag,
+    flush:()=>{pools.nextRead=0;persist()},revealing:()=>pools.animating,prefs,savePrefs,index:()=>current,dragonBonus:()=>pools.rushPaused,modal,hide,enter:enterMatch,exit:exitMatch,event});
   addEventListener('pagehide',()=>online.leave());
   boardAppearance(false);bind();initialised=true;refresh();
   player.bind(snapshot,result=>{
