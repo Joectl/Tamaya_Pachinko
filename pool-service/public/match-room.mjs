@@ -1,8 +1,9 @@
 import {Race,MAX_PLAYERS,DEFAULT_RULES,validRules} from './race.mjs';
+import {validPool} from './progressive.mjs';
 import {MACHINES} from './machines.mjs';
 
 // Match transport is versioned separately from the hall's draw protocol.
-export const MATCH_PROTOCOL=11;
+export const MATCH_PROTOCOL=12;
 export const prefix='tamaya-pachi-v'+MATCH_PROTOCOL+'-';
 export const cleanName=v=>Array.from(String(v).replace(/[^\p{L}\p{N} ._'\-]/gu,'').trim()).slice(0,16).join('').trimEnd();
 const now=()=>performance.now();
@@ -24,8 +25,10 @@ export class MatchRoom{
     return this.host&&this.members.length>=2&&this.links.size===this.members.length-1&&
       this.members.every(p=>p.ready);
   }
-  setup(role,name,index,rules){
+  setup(role,name,index,rules,privateRoom=false){
+    this.privateRoom=privateRoom===true;
     if(!validRules(rules))throw Error('Invalid match settings.');
+    this.jackpots=null;this.preparing=false;
     this.role=role;this.name=name;this.index=index;this.rules={...rules};
     this.id=this.host?0:null;
     this.members=this.host?[{name,id:0,ready:true,wins:0}]:[];
@@ -53,7 +56,7 @@ export class MatchRoom{
       if(!live()||link.opened)return;
       link.opened=true;
       link.last=now();
-      if(!this.host)this.send(link,{t:'hello',v:MATCH_PROTOCOL,name:this.name});
+      if(!this.host)this.send(link,{t:'hello',v:MATCH_PROTOCOL,name:this.name,invite:this.code||''});
       this.probe(link);
     };
     channel.on('open',opened);
@@ -88,13 +91,14 @@ export class MatchRoom{
   }
   sync(){
     for(const link of this.links.values())if(link.joined)this.send(link,{
-      t:'room',v:MATCH_PROTOCOL,id:link.id,index:this.index,rules:this.rules,revision:this.revision,
+      t:'room',v:MATCH_PROTOCOL,id:link.id,index:this.index,rules:this.rules,revision:this.revision,privateRoom:this.privateRoom,
       members:this.members,round:this.round,results:this.mode==='results'
     });
     this.render();
   }
-  changeRules(rules){
+  changeRules(rules,privateRoom=this.privateRoom){
     if(!this.host||this.mode!=='lobby'||!validRules(rules))return false;
+    this.privateRoom=privateRoom===true;
     this.rules={tray:rules.tray,seconds:rules.seconds};this.revision++;
     for(const p of this.members)p.ready=p.id===0;
     this.sync();return true;
@@ -118,6 +122,11 @@ export class MatchRoom{
     if(this.host){
       if(m.t==='hello'&&!link.joined&&this.mode==='lobby'){
         if(m.v!==MATCH_PROTOCOL||!validName(m.name))throw Error(badRoom);
+        if(this.privateRoom&&(!this.code||m.invite!==this.code)){
+          this.send(link,{t:'private'});
+          setTimeout(()=>this.lost(link,'Private room'),350);
+          return;
+        }
         link.joined=true;
         let name=m.name;
         if(this.members.some(p=>p.name.toLowerCase()===name.toLowerCase())){
@@ -136,6 +145,7 @@ export class MatchRoom{
         return;
       }
     }else{
+      if(m.t==='private')throw Error('This room is private. Ask the owner for the code.');
       if(m.t==='full')throw Error('This room is full. Up to '+MAX_PLAYERS+' players can join.');
       if(m.t==='playing')throw Error('This match has already started. Ask the owner to return to the lobby after the round.');
       if(m.t==='room'){this.readRoom(link,m);return}
@@ -145,6 +155,11 @@ export class MatchRoom{
            m.seed<0||m.seed>4294967295||!Number.isFinite(m.when))throw Error(badRoom);
         const start=m.when-this.offset;
         if(start<now()-3000||start>now()+8000)throw Error('Room clocks are out of sync. Rejoin the room.');
+        if(this.api.rooms){
+          if(!m.jackpots||typeof m.jackpots.key!=='string'||!/^[a-f0-9]{32}$/.test(m.jackpots.key)||
+             !validPool(m.jackpots.meters)||this.jackpots&&this.jackpots.key!==m.jackpots.key)throw Error(badRoom);
+          this.jackpots=m.jackpots;
+        }
         this.begin(m.seed,start);return;
       }
       if(this.mode==='race'&&m.round===this.round){
@@ -166,7 +181,7 @@ export class MatchRoom{
     this.checkEnd();
   }
   readRoom(link,m){
-    if(m.v!==MATCH_PROTOCOL||!validId(m.id)||m.id===0||!Number.isInteger(m.index)||!MACHINES[m.index]||
+    if(m.v!==MATCH_PROTOCOL||typeof m.privateRoom!=='boolean'||!validId(m.id)||m.id===0||!Number.isInteger(m.index)||!MACHINES[m.index]||
        !validRules(m.rules)||!Array.isArray(m.members)||m.members.length<2||m.members.length>MAX_PLAYERS||
        !Number.isSafeInteger(m.revision)||m.revision<0||!Number.isSafeInteger(m.round)||m.round<0||
        !m.members.every(p=>p&&validId(p.id)&&validName(p.name)&&typeof p.ready==='boolean'&&
@@ -176,6 +191,7 @@ export class MatchRoom{
     if(this.mode==='race'||m.results&&this.mode!=='results')throw Error(badRoom);
     if(this.mode==='results'&&!m.results){this.api.hide();this.race=null;this.api.exit()}
     link.joined=true;
+    this.privateRoom=m.privateRoom;
     this.id=m.id;this.index=m.index;this.revision=m.revision;this.round=m.round;
     this.rules={tray:m.rules.tray,seconds:m.rules.seconds};
     this.members=m.members.map(({id,name,ready,wins})=>({id,name,ready,wins}));
@@ -188,7 +204,7 @@ export class MatchRoom{
     }
     if(!this.canStart)return;
     const number=seed(),when=now()+3400;
-    this.broadcast({t:'go',seed:number,when,round:this.round+1,revision:this.revision});
+    this.broadcast({t:'go',jackpots:this.jackpots,seed:number,when,round:this.round+1,revision:this.revision});
     this.begin(number,when);
   }
   begin(number,start){
@@ -201,7 +217,7 @@ export class MatchRoom{
     };
     this.race=new Race(this.index,number,start,send,this.api.event,this.rules,this.members,this.id);
     this.race.lastTime=now();
-    this.api.enter(this.race);
+    this.api.enter(this.race,this.jackpots);
     clearInterval(this.backup);
     this.backup=setInterval(()=>{
       if(document.hidden&&this.mode==='race')this.step(false,50);

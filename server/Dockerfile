@@ -4,7 +4,7 @@ WORKDIR /app
 COPY web/ web/
 COPY server/*.mjs server/
 COPY pool-service/drizzle/*.sql pool-service/drizzle/
-COPY pool-service/lib/progressive.mjs pool-service/lib/service.mjs pool-service/lib/auth.mjs pool-service/lib/player.mjs pool-service/lib/
+COPY pool-service/lib/progressive.mjs pool-service/lib/service.mjs pool-service/lib/auth.mjs pool-service/lib/player.mjs pool-service/lib/rooms.mjs pool-service/lib/
 COPY pool-service/public/hall* pool-service/public/favicon.svg pool-service/public/
 RUN mkdir /data && chown node:node /data
 VOLUME ["/data"]

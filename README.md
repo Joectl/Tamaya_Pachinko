@@ -2,20 +2,25 @@
 
 [Play Tamaya in your browser](https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play) or run the 64-bit Windows game. Pick a cabinet and tap or hold **Launch**, or hold **Space**. See [the player guide](docs/How-to-play.txt) for controls and odds.
 
-### Online match in 1.9.0
+### Online match in 1.9.1
 
-A room supports **2–8 players** on the web and Windows. Everyone needs version 1.9.0.
+A room supports **2–8 players** on the web and Windows. Everyone needs version 1.9.1.
+
+- **Join without a code** by opening **Online match → Public rooms**. Choose a host and select **Join**. Only open rooms with space appear.
+- **Use an invitation** by choosing **Join with code**, entering the eight characters and selecting **Join room**.
+
+To host a game, follow these steps.
 
 1. Pick the cabinet, open **Online match → Create** and set the starting tray (1–9,999 balls per player) and match length (10–1,800 seconds). The defaults are 120 balls and 60 seconds.
-2. Choose **Create room** and share the code. Guests use **Online match → Join with code → Join room**, review the settings and select **Ready**.
-3. The owner selects **Start match** when every guest is ready. Only the owner can edit the settings. Saving changes resets guest readiness.
+2. Rooms are public by default. Check **Private room** for code-only entry, then select **Create room**. The owner can copy the code in the lobby. Guests review the settings and select **Ready**.
+3. The owner selects **Start match** when every guest is ready. Only the owner can edit the settings, including visibility. Switching to private keeps current guests and requires a code from new ones. Saving changes resets guest readiness.
 4. The highest machine payout wins. The results show every player's rank. Choose **Rematch** to play again or have the owner return to the lobby to change the rules or invite more players.
 
-Match shots are free. JP and EXJP awards go to the player's solo tray. The owner must stay connected.
+Match shots are free. When the first round starts, the server copies the current solo JP and EXJP amounts, including decimals, into the room. Misses and wins change only that room's pots. A rematch keeps the room totals, including after a trip back to the lobby. Create a new room for a fresh copy. Chance awards still go to the winner's solo tray. The owner must stay connected.
 
 ### Accounts and shared jackpots
 
-Version 1.9.0 requires a Tamaya account and internet access. Use **Create account** on the device with the save you want to keep. Choose a username and password of 6–20 characters each. Sign in on the other device with the same details. One account has one active game, one tray, all four cabinets, machine statistics and award history. Older saves can be imported once when the account has no online save. The [live jackpot board](https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/hall) remains public. All prizes are virtual balls.
+Version 1.9.1 requires a Tamaya account and internet access. Use **Create account** on the device with the save you want to keep. Choose a username and password of 6–20 characters each. Sign in on the other device with the same details. One account has one active game, one tray, all four cabinets, machine statistics and award history. Older saves can be imported once when the account has no online save. The [live jackpot board](https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/hall) remains public. All prizes are virtual balls.
 
 The hosted hall reserves Admin69. Only the server can assign the admin role. All other accounts default to user. Initial setup requires a per-profile Windows DPAPI proof, the password and a Yubico-attested hardware credential. Both clients use the same hosted WebAuthn origin. The Windows app opens /verify for a short-lived, single-use code and never saves admin sessions to Credential Manager. Keep the enrolled key available. There is no password-only reset. Private servers do not inherit the hosted administrator or its registration.
 
@@ -59,7 +64,8 @@ The game does not require npm, Python, an open TCP port or a separate launcher o
 * `web/sim.mjs` and `machines.mjs` implement seeded physics and cabinet rules. `renderer.mjs`, `displays.mjs`, `finish.mjs` and `cabinet.mjs` draw the glass, hardware, lights, balls and prize displays.
 * `web/game.mjs` manages input, audio, cabinets, profile saves and isolated debug sessions. `online.mjs` provides the lobby and results. `match-room.mjs` connects each guest to the owner, who relays timed inputs. `race.mjs` independently replays all participants on each device to verify standings.
 * `web/strategy.mjs` supplies the launch decisions used by guided play and the calibration runner. `web/timing.mjs` sets the actual motion, guide and result durations. During the longer bonus displays a live countdown shows any open gate. Reduced motion keeps the results readable without a long moving sequence.
-* `web/progressive.mjs` defines the two draw stages and reset rules. Keep the copy in `pool-service/lib/progressive.mjs` identical. A regression test checks this. The server draws online awards and `web/chance.mjs` renders the two stages. The v10 pool protocol weights ordinary Dragon stops, supports zero-value receipts in both bonus rounds and keeps the existing database, including unconfirmed receipts and reserved turns. Use version 1.9.0 for online play. Solo and match progress remain separate. A D result reports 777, K reports the JP slice, and E or L consumes the corresponding turn without a draw. Spin stops never count a ball twice. Match protocol 11 keeps all participants on the same cabinet, tray size and clock.
+* `web/room-directory.mjs` advertises open lobbies to signed-in players. `pool-service/lib/rooms.mjs` checks the active game session and stores a listing with a 45-second expiry. It contains a peer address, the host's chosen display name, the cabinet, rules and seat count. The invitation code stays out of the directory. The owner checks private invitations even when a guest has cached a public listing.
+* `web/progressive.mjs` defines the two draw stages and reset rules. Keep the copy in `pool-service/lib/progressive.mjs` identical. A regression test checks this. The server draws online awards and `web/chance.mjs` renders the two stages. The v10 pool protocol weights ordinary Dragon stops, supports zero-value receipts in both bonus rounds and keeps the existing database, including unconfirmed receipts and reserved turns. Use version 1.9.1 for online play. Solo and match progress remain separate. A D result reports 777, K reports the JP slice, and E or L consumes the corresponding turn without a draw. Spin stops never count a ball twice. Match protocol 12 keeps all participants on the same cabinet, tray size and clock.
 * `web/player.mjs` provides registration, sign-in and save selection. `web/session.mjs` sends progress to the account service. `web/pools.mjs` receives awards and keeps debug draws isolated.
 * `pool-service/lib/auth.mjs` handles game credentials and sessions. The public board reads /api/pool. Only authenticated requests to /api/player can change the online save and jackpots. `pool-service/lib/player.mjs` commits the save and its jackpot receipt in one D1 transaction. Like earlier releases, ordinary catches and payouts rely on client simulation. This is a casual virtual-ball game.
 * `web/art` and `web/audio` hold all game-ready art, sound and music. [Art and sound](Art-and-sound.md) records the prompts and locations. Raw recording sessions are excluded from the portable source archive. Font, PeerJS and WebView2 notices are in `web/vendor`.

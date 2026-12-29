@@ -357,7 +357,7 @@ function records(){
     '<button class="secondary" id="back">Back to settings</button>');$('back').onclick=settings;
 }
 function about(){
-  modal('Version 1.9.0','Tamaya Pachinko',
+  modal('Version 1.9.1','Tamaya Pachinko',
     '<p>Four original Japanese-style cabinets. All play is for virtual balls only.</p>'+
     '<p class="fine">Pachinko art by OpenAI imagegen. Original music, mechanical samples and victory cue by Sound. Metallic impacts respond to ball collisions.</p>'+
     '<p class="fine" id="serviceInfo"></p>'+
@@ -437,11 +437,11 @@ function matchDisplay(){
   }
   if(r.settling&&auto)setAuto(false);
 }
-function enterMatch(match){
+function enterMatch(match,jackpots){
   if(trial)finishTrial(false);
   persist();cancelFire();pause(false);
   race=match;current=match.mine.index;sim=race.mine;
-  pools.mark('!');
+  pools.enterRoom(jackpots);
   speed=1;accumulator=0;dial.draw(account.powers[current]);
   $('soloMenu').hidden=true;$('matchboard').hidden=false;
   $('rivals').replaceChildren(...race.players.map(p=>{
@@ -460,8 +460,8 @@ function enterMatch(match){
   $('status').hidden=true;debug?.toggle(false);renderer.showCollision=false;boardAppearance();
 }
 function exitMatch(){
-  cancelFire();race=null;accumulator=0;
-  current=account.index;sim=account.cabinets[current];dial.draw(account.powers[current]);
+  cancelFire();race=null;accumulator=0;pools.leaveRoom();
+  current=account.index;sim=account.cabinets[current];dial.draw(account.powers[current]);pools.update();
   $('soloMenu').hidden=false;$('matchboard').hidden=true;$('countdown').hidden=true;
   $('online').innerHTML=icon('online')+'Online match';$('pause').disabled=false;
   put('wonLabel','Balls won');document.querySelector('#tray h2').textContent='Ball tray';
@@ -613,7 +613,7 @@ async function boot(){
     if(!race&&!trial){account.powers[current]=n;dirty=true}audio.tick();
   });
   dial.draw(account.powers[current]);
-  pools=new Pools(account.account,{grant:(n,test,award)=>{
+  pools=new Pools(account.account,{rooms:data=>player.rooms(data),grant:(n,test,award)=>{
     if(!test&&!award.duel)account.returns[award.board].chances+=n;
     addBalls(n,test);
   },persist,modal,notify,connection:chooseConnection,quiet:()=>prefs.quiet,board:()=>sim.index,art:()=>art,duel:()=>!!race,
@@ -664,7 +664,8 @@ async function boot(){
   };
   $('trial').onclick=()=>finishTrial();
   }
-  online=new Online({prefs,savePrefs,index:()=>current,dragonBonus:()=>pools.rushPaused,modal,hide,enter:enterMatch,exit:exitMatch,event});
+  online=new Online({rooms:data=>player.rooms(data),prefs,savePrefs,index:()=>current,dragonBonus:()=>pools.rushPaused,modal,hide,enter:enterMatch,exit:exitMatch,event});
+  addEventListener('pagehide',()=>online.leave());
   boardAppearance(false);bind();initialised=true;refresh();
   player.bind(snapshot,result=>{
     if(result.adjustment){

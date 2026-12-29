@@ -6,7 +6,7 @@ import hashlib, shutil, subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT.parent / 'output' / 'Pachinko'
 import sys
-if '--versioned' in sys.argv: OUT = OUT / '1.9.0'
+if '--versioned' in sys.argv: OUT = OUT / '1.9.1'
 BUILD = ROOT / 'build'
 CHECKS = BUILD / 'checks'
 WORKER = ROOT / 'pool-service'
@@ -101,7 +101,7 @@ def main():
             add(z,f)
         for sql in sorted((WORKER/'drizzle').glob('*.sql')):
             add(z,sql)
-        for key in ['lib/progressive.mjs','lib/service.mjs','lib/auth.mjs','lib/player.mjs','public/hall.html',
+        for key in ['lib/progressive.mjs','lib/service.mjs','lib/auth.mjs','lib/player.mjs','lib/rooms.mjs','public/hall.html',
                     'public/hall-display.mjs','public/hall-display.css','public/favicon.svg']:
             add(z,WORKER/key)
     verify(SERVER)

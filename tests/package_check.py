@@ -8,7 +8,7 @@ from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT.parent/'output'/'Pachinko'
 import sys
-if '--versioned' in sys.argv: OUT=OUT/'1.9.0'
+if '--versioned' in sys.argv: OUT=OUT/'1.9.1'
 NODE='5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5'
 
 def checksum(f):
@@ -112,7 +112,7 @@ def main():
         assert all(s in z.read('How-to-play.txt') for s in [b'1.95%',b'7.25%',b'10.80%',b'0.783%'])
         assert b'pause the rush countdown' in z.read('How-to-play.txt')
         assert b'999' in z.read('How-to-play.txt') and all(x in z.read('How-to-play.txt') for x in [b'000',b'007',b'405'])
-        assert all(s in z.read('How-to-play.txt') for s in [b'1.9.0',b'20.37%',b'19.02%',b'776',b'778'])
+        assert all(s in z.read('How-to-play.txt') for s in [b'1.9.1',b'20.37%',b'19.02%',b'776',b'778'])
         assert len([s for s in z.namelist() if s.startswith('Notices/')])==5
         print('Player ZIP passed. Matching x64 executable, instructions and five license notices.',flush=True)
     tmp=ROOT/'build/checks'
@@ -131,7 +131,7 @@ def main():
         for item in (ROOT/'web').rglob('*'):
             if item.is_file():assert item.read_bytes()==(dest/'Source'/item.relative_to(ROOT)).read_bytes()
         result=subprocess.run([str(dest/'Game server/runtime/node.exe'),'--test','tests/game.test.mjs',
-                           'tests/admin.test.mjs','tests/match.test.mjs','tests/mechanics.test.mjs','tests/pots.test.mjs','tests/qualifiers.test.mjs',
+                           'tests/admin.test.mjs','tests/match.test.mjs','tests/rooms.test.mjs','tests/mechanics.test.mjs','tests/pots.test.mjs','tests/qualifiers.test.mjs',
                            'tests/balance.test.mjs','tests/timing.test.mjs','tests/reels.test.mjs',
                            'tests/motion.test.mjs','tests/rush_pause.test.mjs'],cwd=dest/'Source',timeout=75,capture_output=True)
         if result.returncode:

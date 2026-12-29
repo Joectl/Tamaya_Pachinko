@@ -79,6 +79,7 @@ function end(){
 }
 export const player={
   info:null,initial:null,api:post,desktop,
+  rooms(data){return post({...data,action:'rooms',run},data.op==='hide')},
   setToken(value){auth=value},
   async start(initial,takeover){
     const data=await post({action:'start',initial,takeover,run});

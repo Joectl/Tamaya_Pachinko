@@ -1,4 +1,4 @@
-TAMAYA PACHINKO  •  Optional private hall  •  1.9.0
+TAMAYA PACHINKO  •  Optional private hall  •  1.9.1
 =================================================
 
 The website and Windows game use one online hall by default.
@@ -42,6 +42,12 @@ and -shm files together with the database.
 This casual game trusts client physics and reports. The server
 settles the jackpot draw and saves the corresponding receipt with
 the player's balance. The public board shows aggregate numbers.
+The room list shows public lobbies hosted on this server. Private rooms
+require an invite code. A disconnected lobby expires automatically.
+Each room copies both solo jackpots at its first start and keeps its
+own pots across rematches. The server stores room totals separately
+and cleans up inactive room pots after 24 hours.
+
 All balls and prizes are virtual. Match connections use PeerJS.
 
 A Node.js 24.20 or newer installation can run the source directly

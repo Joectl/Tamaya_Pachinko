@@ -23,8 +23,10 @@ function observe(index,seed=99231){
     for(const input of [stream,'!'+stream.toLowerCase()]){
       const a=settle(basePool(),0,input,n=>n-1);
       assert.equal(a.progress,0);
-      assert.equal(a.pool.hits,1);
-      assert.equal(a.pool.misses,0);
+      const match=input.startsWith('!');
+      assert.equal(a.pool.hits,match?0:1);
+      if(match)assert.equal(a.pool.match.hits,1);
+      assert.equal((match?a.pool.match:a.pool).misses,0);
       assert.equal(a.awards.length,Number(want));
       if(want)assert.equal(a.awards[0].board,index);
     }

@@ -7,6 +7,30 @@ export const pools = sqliteTable("pools", {
   writer: text("writer").notNull(),
 });
 
+// Only open public lobbies have a listing. One active listing per owner.
+export const matchRooms = sqliteTable("match_rooms", {
+  owner: text("owner").primaryKey(),
+  session: text("session").notNull(),
+  address: text("address").notNull().unique(),
+  nickname: text("nickname").notNull(),
+  cabinet: integer("cabinet").notNull(),
+  tray: integer("tray").notNull(),
+  seconds: integer("seconds").notNull(),
+  seats: integer("seats").notNull(),
+  expires: integer("expires").notNull(),
+});
+
+// A new room seeds its own two meters at first start. Reuse on rematch.
+export const matchPots = sqliteTable("match_pots", {
+  id: text("id").primaryKey(),
+  owner: text("owner").notNull(),
+  session: text("session").notNull(),
+  version: integer("version").notNull(),
+  state: text("state").notNull(),
+  writer: text("writer").notNull(),
+  updated: integer("updated").notNull(),
+});
+
 export const seats = sqliteTable("seats", {
   id: text("id").primaryKey(),
   seq: integer("seq").notNull(),

@@ -89,10 +89,16 @@ export function basePool(){
 }
 const hundredths=n=>Math.round(n*100);
 const exact=n=>Number.isSafeInteger(hundredths(n))&&hundredths(n)/100===n;
-export function validPool(p){
+function validMeters(p){
   return !!p&&['version','misses','hits','jpWins','exWins','lastWin'].every(
     k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&p.jp>=JP_BASE&&p.ex>=EXJP_BASE&&exact(p.jp)&&exact(p.ex)&&
     ['','JP','EXJP'].includes(p.previous);
+}
+export function validPool(p){
+  return validMeters(p)&&(p.match===undefined||validMeters(p.match));
+}
+export function playPool(pool,match){
+  return match?(pool.match??{...basePool(),jp:pool.jp,ex:pool.ex}):pool;
 }
 export function choose(limit){
   const word=new Uint32Array(1),end=4294967296-4294967296%limit;
@@ -121,7 +127,7 @@ export function resolveChance(pool,board,roll=choose){
 }
 // Compact per-seat state fits the original integer progress column. One
 // 12-bit record per play mode keeps an unfinished solo spin or flower set
-// separate from a duel. A new duel clears only the latter record.
+// separate from a match. A new match clears only the latter record.
 const unpack=n=>({dragon:n&15,wheel:(n>>4)&15,open:(n>>8)&1,colors:(n>>9)&7});
 const pack=s=>s.dragon|(s.wheel<<4)|(s.open<<8)|(s.colors<<9);
 export function settle(input,progress,stream,roll=choose){
@@ -129,23 +135,29 @@ export function settle(input,progress,stream,roll=choose){
   const pool={...input},solo=unpack(progress);
   let duel=unpack(progress>>12);
   const awards=[];
-  // Mark the source of each receipt. A delayed duel prize belongs in the
-  // tray but must stay out of paid solo return statistics.
+  // Online saves supply the owner's room meters. For legacy saves with
+  // no room identifier, start an isolated copy at the first match event.
+  let match=input.match?{...input.match}:null;
+  if(match)pool.match=match;
   const award=(board,source)=>{
-    const result=resolveChance(pool,board,roll);
+    const result=resolveChance(source===duel?match:pool,board,roll);
     if(source===duel)result.duel=true;
     awards.push(result);
   };
   for(const letter of stream){
     const c=letter.toUpperCase();
+    if(!match&&(letter!==c||c==='!')){
+      match=playPool(pool,true);pool.match=match;
+    }
     if(c==='!'){duel=unpack(0);continue}
+    const s=c===letter?solo:duel;
+    const pots=s===solo?pool:match;
     if(c==='M'){
-      pool.misses++;
-      pool.jp=(hundredths(pool.jp)+JP_STEP)/100;
-      pool.ex=(hundredths(pool.ex)+EXJP_STEP)/100;
+      pots.misses++;
+      pots.jp=(hundredths(pots.jp)+JP_STEP)/100;
+      pots.ex=(hundredths(pots.ex)+EXJP_STEP)/100;
       continue;
     }
-    const s=c===letter?solo:duel;
     // The only qualifying stops are a Dragon 777 (D) and the Koi
     // JP Chance slice (K). All other Dragon and Koi stops are E and L.
     // Each stop consumes one previously accepted turn, never a second ball.
@@ -157,7 +169,7 @@ export function settle(input,progress,stream,roll=choose){
       if(s.wheel>0){s.wheel--;if(c==='K')award(2,s)}
       continue;
     }
-    pool.hits++;
+    pots.hits++;
     switch(c){
       case 'H':break; // Plain catch or a feature already in progress.
       case 'R':s.dragon=Math.min(SPIN_CAPACITY+1,s.dragon+1);break;
@@ -170,6 +182,7 @@ export function settle(input,progress,stream,roll=choose){
         break;
     }
   }
+  if(/[a-z]/.test(stream))match.version++;
   pool.version++;
   return {pool,progress:pack(solo)|(pack(duel)<<12),awards};
 }

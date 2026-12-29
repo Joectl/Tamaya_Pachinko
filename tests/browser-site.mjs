@@ -22,6 +22,7 @@ assert.ok(html.includes('Online match')&&html.includes('href="match.css"')&&!htm
 const verifyPage=await (await get('/verify')).text();
 assert.ok(verifyPage.includes('id="verifyCode"')&&verifyPage.includes('src="verify.mjs"'));
 const hall=await (await get('/hall')).text();
+assert.ok(hall.includes('<h1>Solo jackpots</h1>'));
 assert.match(hall,/href="\/"[^>]*>.*Play now<\/a>/s);
 const data=await (await get('/api/pool')).json();
 assert.equal(data.v,rulesVersion);

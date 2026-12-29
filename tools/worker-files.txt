@@ -86,6 +86,10 @@ drizzle/0003_luxuriant_molten_man.sql
 drizzle/meta/0003_snapshot.json
 drizzle/0004_wide_smasher.sql
 drizzle/meta/0004_snapshot.json
+drizzle/0005_zippy_absorbing_man.sql
+drizzle/meta/0005_snapshot.json
+drizzle/0006_flaky_maelstrom.sql
+drizzle/meta/0006_snapshot.json
 drizzle/meta/_journal.json
 eslint.config.mjs
 examples/d1/app/api/notes/route.ts
@@ -104,6 +108,7 @@ lib/yubico-roots.mjs
 public/verify.html
 public/verify.mjs
 lib/player.mjs
+lib/rooms.mjs
 lib/progressive.mjs
 lib/service.mjs
 lib/utils.ts

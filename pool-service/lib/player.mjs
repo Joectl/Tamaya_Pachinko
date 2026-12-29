@@ -1,3 +1,4 @@
+import {handleRooms,validRoomKey} from './rooms.mjs';
 import {basePool,settle,ballCount,validAward,validProgress,validStream} from './progressive.mjs';
 
 const key=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
@@ -61,7 +62,12 @@ async function save(db,id,m,auth){
   // balances become visible in one D1 batch, even if the response gets lost.
   const session=await key(m.run);
   const input=s.account.pending;
-  const stream=input.slice(0,40);
+  // Keep each write within one jackpot ledger. A marker opens a new
+  // match segment. Its key travels with the pending queue across retries.
+  const match=/^[!a-z]/.test(input);
+  const stream=match?input.match(/^(?:![a-z]{0,39}|[a-z]{1,40})/)[0]:(input.match(/^[A-Z]{1,40}/)?.[0]||'');
+  const keys=s.account.roomKeys??[];
+  if(!Array.isArray(keys)||keys.length>(input.match(/!/g)||[]).length||!keys.every(k=>k===null||validRoomKey(k)))return invalid;
   if(stream&&!validStream(stream))return invalid;
   for(let attempt=0;attempt<8;attempt++){
     const [profile,hall]=await db.batch([row(db,readPlayer,id),db.prepare(current)]);
@@ -74,6 +80,7 @@ async function save(db,id,m,auth){
       return stale;
     }
     const old=JSON.parse(p.state);
+    if(old.account.roomKeys?.some((k,i)=>k!==keys[i]))return invalid;
     const next=structuredClone(s);
     if(!validateChange(old,next,p.receipt&&JSON.parse(p.receipt).adjustment<0)||!input.startsWith(old.account.pending))return invalid;
     // An admin edit applies to the last committed balance. The active client
@@ -85,18 +92,37 @@ async function save(db,id,m,auth){
     const allowance=Math.max(p.allowance,now-26000)+cost;
     if(allowance>now+1500)return {error:'slow'};
     const pool=JSON.parse(live.state);
-    const draw=stream?settle(pool,old.account.progress,stream):{pool,progress:old.account.progress,awards:[]};
-    next.account={...old.account,pool:draw.pool,progress:draw.progress,pending:input.slice(stream.length)};
+    const markerAtStart=stream.startsWith('!');
+    const roomKey=(markerAtStart?keys[0]:old.account.roomKey)||null;
+    const room=match&&roomKey?await row(db,'SELECT state,version FROM match_pots WHERE id=?',roomKey).first():null;
+    // Old clients and late receipts from expired rooms use isolated meters.
+    // They can never fall back to contributing to the solo pot.
+    const meters=room?JSON.parse(room.state):!markerAtStart?old.account.legacyMeters:null;
+    const source=match&&meters?{...pool,match:meters}:pool;
+    const draw=stream?settle(source,old.account.progress,stream):{pool,progress:old.account.progress,awards:[]};
+    const solo=match?pool:draw.pool;
+    next.account={...old.account,pool:solo,progress:draw.progress,pending:input.slice(stream.length),
+      roomKey,roomKeys:keys.slice(markerAtStart?1:0)};
+    if(match)next.account.legacyMeters=room?null:draw.pool.match;
     for(const x of draw.awards)award(next,x,now);
-    const result={ticket:m.ticket,revision:p.revision+1,pool:draw.pool,progress:draw.progress,
+    const result={ticket:m.ticket,revision:p.revision+1,pool:solo,progress:draw.progress,
       count:stream.length,awards:draw.awards,now,wallet:next.wallet,adjustment};
-    const marker=random();
-    const commands=[];
-    if(stream)commands.push(row(db,'UPDATE pools SET version=?,state=?,writer=? WHERE id=1 AND version=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND active=? AND revision=? AND edited_balance IS ?)',
-      draw.pool.version,JSON.stringify(draw.pool),marker,live.version,id,session,p.revision,p.edited_balance));
-    commands.push(row(db,'UPDATE players SET state=?,edited_balance=NULL,revision=revision+1,receipt=?,allowance=?,seen=?,active=? WHERE id=? AND active=? AND revision=? AND edited_balance IS ?'+
-      (stream?' AND EXISTS (SELECT 1 FROM pools WHERE writer=? AND id=1)':''),
-      JSON.stringify(next),JSON.stringify(result),allowance,now,m.end?null:session,id,session,p.revision,p.edited_balance,...(stream?[marker]:[])));
+    if(match){result.roomKey=roomKey;result.meters=draw.pool.match}
+    const marker=random(),commands=[];
+    const guard=' AND EXISTS (SELECT 1 FROM players WHERE id=? AND active=? AND revision=? AND edited_balance IS ?)';
+    const params=[id,session,p.revision,p.edited_balance];
+    let check='',bind=[];
+    if(room){
+      commands.push(row(db,'UPDATE match_pots SET version=?,state=?,writer=?,updated=? WHERE id=? AND version=?'+guard,
+        room.version+1,JSON.stringify(result.meters),marker,now,roomKey,room.version,...params));
+      check=' AND EXISTS (SELECT 1 FROM match_pots WHERE writer=? AND id=?)';bind=[marker,roomKey];
+    }else if(stream&&!match){
+      commands.push(row(db,'UPDATE pools SET version=?,state=?,writer=? WHERE id=1 AND version=?'+guard,
+        solo.version,JSON.stringify(solo),marker,live.version,...params));
+      check=' AND EXISTS (SELECT 1 FROM pools WHERE writer=? AND id=1)';bind=[marker];
+    }
+    commands.push(row(db,'UPDATE players SET state=?,edited_balance=NULL,revision=revision+1,receipt=?,allowance=?,seen=?,active=? WHERE id=? AND active=? AND revision=? AND edited_balance IS ?'+check,
+      JSON.stringify(next),JSON.stringify(result),allowance,now,m.end?null:session,...params,...bind));
     const changes=await db.batch(commands);
     if(changes.at(-1).meta.changes===1)return result;
   }
@@ -113,6 +139,7 @@ export async function handlePlayer(db,m,auth){
   }
   if(typeof m.run!=='string'||!/^[0-9a-f-]{36}$/.test(m.run))return invalid;
   const session=await key(m.run);
+  if(m.action==='rooms')return handleRooms(db,m,auth,session);
   if(m.action==='start'){
     const first=m.initial&&valid(m.initial)?JSON.stringify(initial(m.initial)):null;
     const [_,claimed]=await db.batch([

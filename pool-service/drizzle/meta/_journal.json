@@ -36,6 +36,20 @@
       "when": 1798561989946,
       "tag": "0004_wide_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798565580516,
+      "tag": "0005_zippy_absorbing_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798565946521,
+      "tag": "0006_flaky_maelstrom",
+      "breakpoints": true
     }
   ]
 }

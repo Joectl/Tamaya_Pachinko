@@ -10,6 +10,7 @@
 !pool-service/lib/service.mjs
 !pool-service/lib/auth.mjs
 !pool-service/lib/player.mjs
+!pool-service/lib/rooms.mjs
 !pool-service/drizzle
 !pool-service/drizzle/*.sql
 !pool-service/public

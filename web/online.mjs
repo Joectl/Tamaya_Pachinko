@@ -1,3 +1,5 @@
+import {RoomPublisher,roomAddress} from './room-directory.mjs';
+import {validPool} from './progressive.mjs';
 import {MACHINES} from './machines.mjs';
 import {icon} from './icons.mjs';
 import {MATCH_PROTOCOL,prefix,cleanName,MatchRoom} from './match-room.mjs';
@@ -11,7 +13,7 @@ const printable=x=>x.slice(0,4)+'-'+x.slice(4);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const netFailure='The room service could not be reached. Check your connection or try again later.';
 const messages={
-  'peer-unavailable':'No room answered that code. Check the code and make sure everyone uses version 1.9.0.',
+  'peer-unavailable':'This room is unavailable. Refresh the list or check the code. Everyone needs version 1.9.1.',
   'unavailable-id':'That room code is already taken. Please create another room.',
   'browser-incompatible':'This browser does not support WebRTC. A current Windows WebView2 runtime is required.',
   'webrtc':'The peer connection failed. One of the networks may block WebRTC.',
@@ -35,42 +37,144 @@ function readRules(){
   (!$('traySize').checkValidity()?$('traySize'):$('matchTime')).focus();
 }
 const ruleLine=rules=>'<span>'+rules.tray.toLocaleString('en-US')+(rules.tray===1?' ball':' balls')+' each</span><span>'+clockText(rules.seconds)+'</span>';
-const note='<p class="fine">Share your code only with people you trust. WebRTC shares display names and launch inputs. Direct connections can reveal your network address.</p>';
+const note='<p class="fine">Players see display names and launch inputs. A direct connection can reveal your network address. Choose private for friends only.</p>';
 
+function privacy(privateRoom){
+  return '<label class="matchPrivacy"><input type="checkbox" id="privateRoom" '+(privateRoom?'checked':'')+'>'+
+    '<span><b>Private room</b><small id="privacyHelp"></small></span></label>';
+}
+function showPrivacy(edit=false){
+  const change=()=>{
+    $('privacyHelp').textContent=$('privateRoom').checked?
+      'Hidden from the list. New guests need your code.'+(edit?' Joined players stay.':''):
+      'Public. Signed-in players can see your display name and join without a code.';
+  };
+  $('privateRoom').onchange=change;change();
+}
 export class Online extends MatchRoom{
+  constructor(api){
+    super(api);
+    this.publisher=new RoomPublisher(api.rooms,status=>{
+      if($('listingState'))$('listingState').textContent=status;
+    });
+    this.listVersion=0;
+  }
+  leave(){
+    this.stopBrowse();
+    this.publisher.update(null);
+    super.leave();
+  }
+  async readyClick(){
+    if(!this.host)return super.readyClick();
+    if(!this.canStart||this.preparing||this.editing)return;
+    const generation=this.generation,revision=this.revision;
+    const key=this.jackpots?.key||crypto.randomUUID().replaceAll('-','');
+    this.preparing=true;
+    const btn=$('readyNow')||$('again');
+    if(btn){btn.disabled=true;btn.textContent='Preparing jackpots…'}
+    try{
+      const result=await this.api.rooms({op:'begin',roomKey:key});
+      if(this.generation!==generation)return;
+      this.preparing=false;
+      if(!this.canStart||this.revision!==revision||this.editing){this.render();return}
+      if(!validPool(result.meters))throw Error();
+      this.jackpots={key,meters:result.meters};
+      super.readyClick();
+    }catch{
+      if(this.generation!==generation)return;
+      this.preparing=false;this.render();
+      const retry=$('readyNow')||$('again');
+      if(retry)retry.textContent='Retry start';
+    }
+  }
+  begin(number,start){
+    this.publisher.update(null);
+    super.begin(number,start);
+  }
+  stopBrowse(){
+    clearTimeout(this.browseTimer);
+    this.listVersion++;
+  }
   menu(){
     this.leave();this.mode='menu';
     const p=this.api.prefs;
     this.api.modal('2–'+MAX_PLAYERS+' players','Online match',
-      '<div class="matchMenu">'+summary(this.api.index())+
-      '<p>Win the most balls to take first place. Match shots are free. JP and EXJP awards go to your solo tray.</p>'+
+      '<div class="matchMenu">'+
       '<label class="nameForm">Display name<input id="nickname" type="text" value="'+esc(p.name)+'" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Player"></label>'+
-      '<div class="roomTabs tabbar"><button id="newMatch" aria-pressed="true">Create</button><button id="findMatch" aria-pressed="false">Join with code</button></div>'+
-      '<div class="roomAction" id="hostFields">'+controls(this.rules||DEFAULT_RULES)+
+      '<div class="roomTabs tabbar"><button id="browseMatch">Public rooms</button><button id="newMatch">Create</button><button id="findMatch">Join with code</button></div>'+
+      '<div class="roomAction" id="publicFields"><div class="listTools"><span id="listStatus" role="status">Finding rooms…</span><button id="refreshRooms" class="textAction">Refresh</button></div>'+
+      '<div id="roomList" aria-label="Open public rooms"></div></div>'+
+      '<div class="roomAction" id="hostFields" hidden>'+summary(this.api.index())+controls(this.rules||DEFAULT_RULES)+privacy(this.host&&this.privateRoom)+
       '<button id="makeRoom" class="action">'+icon('online')+'Create room</button></div>'+
       '<div class="roomAction" id="guestFields" hidden><label class="nameForm">Room code<input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX" maxlength="12" spellcheck="false"></label>'+
-      '<button id="joinRoom" class="action">Join room</button></div>'+warning+note+'</div>',()=>this.leave());
-    const tab=joining=>{
-      $('newMatch').setAttribute('aria-pressed',String(!joining));$('findMatch').setAttribute('aria-pressed',String(joining));
-      $('formError').hidden=true;$('hostFields').hidden=joining;$('guestFields').hidden=!joining;
-      if(joining)$('code').focus();
+      '<button id="joinRoom" class="action">Join room</button></div>'+warning+
+      '<p class="fine">Free shots. Each room starts with a copy of the solo jackpots. Rematches keep the room totals. Chance awards go to your solo tray.</p>'+note+'</div>',()=>this.leave());
+    const tabs=['browseMatch','newMatch','findMatch'],fields=['publicFields','hostFields','guestFields'];
+    const tab=i=>{
+      this.stopBrowse();
+      tabs.forEach((id,j)=>{$(id).setAttribute('aria-pressed',String(i===j));$(fields[j]).hidden=i!==j});
+      $('formError').hidden=true;
+      if(i===0)this.browse();
+      if(i===2)$('code').focus();
     };
-    $('newMatch').onclick=()=>tab(false);$('findMatch').onclick=()=>tab(true);
+    tabs.forEach((id,i)=>$(id).onclick=()=>tab(i));
+    $('refreshRooms').onclick=()=>this.browse();
     $('makeRoom').onclick=()=>this.connect('host');
     $('joinRoom').onclick=()=>this.connect('guest');
     $('code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();this.connect('guest')}};
+    this.listMarkup=null;showPrivacy();tab(0);
   }
-  connect(role){
+  async browse(){
+    this.stopBrowse();
+    const version=this.listVersion;
+    const list=$('roomList'),status=$('listStatus'),refresh=$('refreshRooms');
+    refresh.disabled=true;
+    if(!list.childElementCount)status.textContent='Finding rooms…';
+    try{
+      const {rooms}=await this.api.rooms({op:'list'});
+      if(version!==this.listVersion)return;
+      if(!Array.isArray(rooms))throw Error();
+      const available=rooms.filter(r=>r&&/^[a-f0-9]{64}$/.test(r.address)&&Number.isInteger(r.cabinet)&&
+        MACHINES[r.cabinet]&&validRules(r)&&Number.isInteger(r.seats)&&r.seats>0&&r.seats<MAX_PLAYERS);
+      status.textContent=available.length===1?'1 open room':available.length+' open rooms';
+      const content=available.map((r,i)=>
+        '<div class="openRoom"><div class="roomCover" style="--row:'+(r.cabinet*100/3)+'%"></div>'+
+        '<div class="openInfo"><b>'+MACHINES[r.cabinet].name+'</b><span><bdi>'+esc(r.nickname)+'</bdi> · '+r.seats+'/'+MAX_PLAYERS+' players</span>'+
+        '<span>'+r.tray.toLocaleString('en-US')+(r.tray===1?' ball':' balls')+' · '+clockText(r.seconds)+'</span></div>'+
+        '<button class="action" data-join="'+i+'" aria-label="Join '+esc(r.nickname)+' on '+MACHINES[r.cabinet].name+'">Join</button></div>'
+      ).join('')||'<div class="emptyRooms">'+icon('online')+'<b>No public rooms yet</b><span>Start a room or join a friend with a code.</span><button class="secondary" id="firstHost">Create a room</button></div>';
+      if(this.listMarkup!==content){
+        this.listMarkup=content;
+        list.innerHTML=content;
+        if($('firstHost'))$('firstHost').onclick=()=>$('newMatch').click();
+        for(const button of list.querySelectorAll('[data-join]')){
+          const room=available[Number(button.dataset.join)];
+          button.onclick=()=>this.connect('guest',room.address);
+        }
+      }
+    }catch{
+      if(version!==this.listVersion)return;
+      status.textContent='Room list unavailable. Try refreshing.';
+      list.replaceChildren();this.listMarkup=null;
+    }finally{
+      if(version===this.listVersion){
+        refresh.disabled=false;
+        this.browseTimer=setTimeout(()=>this.browse(),7000);
+      }
+    }
+  }
+  async connect(role,listedAddress=null){
     if(this.mode!=='menu')return;
     const host=role==='host',rules=host?readRules():DEFAULT_RULES;
     if(!rules)return;
-    const code=host?roomCode():$('code').value.toUpperCase().replace(/[\s-]/g,'');
-    if(code.length!==8||Array.from(code).some(k=>!chars.includes(k))){
+    const code=host?roomCode():listedAddress?null:$('code').value.toUpperCase().replace(/[\s-]/g,'');
+    if(!listedAddress&&(code.length!==8||Array.from(code).some(k=>!chars.includes(k)))){
       $('formError').textContent='Enter the eight characters shown in the owner’s room.';$('formError').hidden=false;$('code').focus();return;
     }
     const name=cleanName($('nickname').value);
     this.api.prefs.name=name;this.api.savePrefs();
-    this.setup(role,name||(host?'Host':'Guest'),this.api.index(),rules);
+    this.stopBrowse();
+    this.setup(role,name||(host?'Host':'Guest'),this.api.index(),rules,host&&$('privateRoom').checked);
     this.code=code;
     this.api.modal('Online match',host?'Creating room':'Joining room',
       '<p class="waitRow">Connecting to the room service…</p><button id="abort" class="secondary">Cancel</button>',()=>this.leave());
@@ -79,7 +183,9 @@ export class Online extends MatchRoom{
     const g=++this.generation;
     let peer;
     try{
-      const id=prefix+(host?code:'player-'+roomCode()+roomCode());
+      this.address=listedAddress||await roomAddress(code);
+      if(g!==this.generation)return;
+      const id=prefix+(host?this.address:'player-'+roomCode()+roomCode());
       peer=new window.Peer(id,{secure:true,host:'0.peerjs.com',port:443,path:'/',debug:0});
     }catch{this.fail(netFailure);return}
     this.peer=peer;
@@ -90,8 +196,8 @@ export class Online extends MatchRoom{
       this.opened();
       if(!host){
         const status=document.querySelector('#content .waitRow');
-        if(status)status.textContent='Looking for '+printable(code)+'…';
-        try{this.attach(peer.connect(prefix+code,{reliable:true,serialization:'json',metadata:{game:'tamaya',version:MATCH_PROTOCOL}}))}
+        if(status)status.textContent=code?'Looking for '+printable(code)+'…':'Joining public room…';
+        try{this.attach(peer.connect(prefix+this.address,{reliable:true,serialization:'json',metadata:{game:'tamaya',version:MATCH_PROTOCOL}}))}
         catch{this.fail(messages.webrtc)}
       }
     });
@@ -111,6 +217,11 @@ export class Online extends MatchRoom{
     });
   }
   render(){
+    if(this.host){
+      const listed=this.mode==='lobby'&&!this.privateRoom&&this.members.length<MAX_PLAYERS;
+      this.publisher.update(listed?{public:true,address:this.address,nickname:this.name,cabinet:this.index,
+        seats:this.members.length,tray:this.rules.tray,seconds:this.rules.seconds}:null);
+    }
     if(this.editing)return;
     if(this.mode==='lobby')this.lobby();
     if(this.mode==='results')this.results();
@@ -118,14 +229,15 @@ export class Online extends MatchRoom{
   edit(){
     if(!this.host||this.mode!=='lobby')return;
     this.editing=true;
-    this.api.modal('Room owner','Match settings',summary(this.index)+controls(this.rules)+warning+
+    this.api.modal('Room owner','Match settings',summary(this.index)+controls(this.rules)+privacy(this.privateRoom)+warning+
       '<p class="fine">Everyone starts with the same tray. Saving asks all guests to ready up again.</p>'+
       '<div class="buttonRow"><button id="undoEdit" class="secondary">Cancel</button><button id="saveRules" class="action">Save settings</button></div>',
       ()=>{this.editing=false;this.render()});
+    showPrivacy(true);
     $('undoEdit').onclick=()=>{this.editing=false;this.render()};
     $('saveRules').onclick=()=>{
       const rules=readRules();if(!rules)return;
-      this.editing=false;this.changeRules(rules);
+      this.editing=false;this.changeRules(rules,$('privateRoom').checked);
     };
   }
   lobby(){
@@ -136,15 +248,17 @@ export class Online extends MatchRoom{
     this.api.modal('Online match · '+this.members.length+' / '+MAX_PLAYERS+' players','Match lobby',
       '<div class="matchMenu">'+summary(this.index)+
       '<div class="roomRules">'+ruleLine(this.rules)+(this.host?'<button id="editRules" class="textAction">Edit settings</button>':'')+'</div>'+
-      '<div class="invite"><span class="code" id="roomCode">'+printable(this.code)+'</span><button id="copyCode" class="smButton">'+icon('copy')+'Copy</button></div>'+
+      '<div class="visibilityLine">'+(this.privateRoom?'Private · Invite code required':this.host?
+        '<span id="listingState">'+(this.members.length===MAX_PLAYERS?'Public · Room full':this.publisher.status)+'</span>':'Public room')+'</div>'+
+      (this.host?'<div class="invite"><span class="code" id="roomCode">'+printable(this.code)+'</span><button id="copyCode" class="smButton">'+icon('copy')+'Copy</button></div>':'')+
       '<ol class="seatList">'+rows+'</ol>'+
-      (waiting?'<p class="waitRow">Share the code with up to seven friends. Choose Online match → Join with code.</p>':
+      (waiting?'<p class="waitRow">'+(this.privateRoom?'Share the code with your guests. They can choose Join with code.':'Waiting for players. Friends can also join with your room code.')+'</p>':
       '<p class="fine">'+(this.host?'Start when every guest is ready. Players cannot join mid-match.':
         this.synced?'Ready up to accept the owner’s settings. Connection · '+this.ping+' ms':'Synchronizing clocks…')+'</p>')+
       '<div class="buttonRow"><button class="secondary" id="leaveRoom">Leave room</button>'+
       '<button class="action" id="readyNow" '+(!this.synced||this.host&&!this.canStart?'disabled':'')+'>'+
       (this.host?'Start match':this.me.ready?'Cancel ready':'Ready')+'</button></div></div>',()=>this.leave());
-    $('copyCode').onclick=async()=>{
+    if(this.host)$('copyCode').onclick=async()=>{
       const el=$('copyCode');
       try{await navigator.clipboard.writeText(printable(this.code));el.innerHTML=icon('check')+'Copied'}
       catch{

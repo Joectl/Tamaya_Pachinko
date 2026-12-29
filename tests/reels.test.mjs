@@ -126,7 +126,8 @@ test('Rush can feed a 777 and ten saved turns without resetting the gate or losi
     assert.equal(s.feature,left-STEP);assert.equal(s.queue,9);
     while(s.spin||s.queue)s.step();
     const result=settle(basePool(),0,duel?'!'+stream.toLowerCase():stream,n=>n-1);
-    assert.equal(result.progress,0);assert.equal(result.pool.hits,12);
+    assert.equal(result.progress,0);assert.equal(result.pool.hits,duel?0:12);
+    if(duel)assert.equal(result.pool.match.hits,12);
     assert.equal(s.spins,11);
     assert.equal(result.awards.length,[...stream].filter(c=>c==='D').length);
     assert.ok(result.awards.every(r=>!!r.duel===duel));

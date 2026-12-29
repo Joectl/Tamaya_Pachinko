@@ -1,4 +1,4 @@
-TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.0
+TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.1
 ===========================================
 
 Visit https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play
@@ -156,10 +156,10 @@ keeps its own reserve when you switch machines or close the game.
 
 JP AND EXJP
 -----------
-The game joins the public Online hall automatically. Its two pots are
-shared across all four cabinets, solo play and matches. They persist when
-everyone disconnects. Watch the live display at
-https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site
+The game connects to the online hall automatically. Solo jackpots are
+shared across all four cabinets and persist when everyone disconnects.
+Watch the solo jackpot board at
+https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/hall
 
 Each ball that misses every prize pocket adds 0.05 to JP and 0.25 to
 EXJP. A catch pays its pocket prize. Earn a JP Chance through the
@@ -222,19 +222,28 @@ to continue from your last online save.
 ONLINE MATCH
 ------------
 Rooms support 2 to 8 players, including the owner. Everyone needs Tamaya
-1.9.0 on Windows or the web. Reload the web game if it was already open.
+1.9.1 on Windows or the web. Reload the web game if it was already open.
+
+To join, open Online match and choose a display name. The Public rooms
+list shows each host, cabinet, player count, tray size and timer. Select
+Join to enter without a code. The list updates automatically or you can
+select Refresh. To use an invitation instead, choose Join with code,
+enter the eight characters and select Join room.
+
+To host a room, follow these steps.
 
 1. The owner picks a cabinet, opens Online match and chooses Create.
    Enter a display name and set the starting tray and match length.
    Each player gets 1 to 9,999 balls. The timer runs for 10 to 1,800
    seconds. The defaults are 120 balls and 60 seconds.
-2. Select Create room, then Copy. Share the eight-character room code
-   with up to seven friends.
-3. Guests open Online match, enter a display name, select Join with code,
-   enter the code and select Join room. Check the cabinet, tray and timer,
-   then select Ready.
-4. Only the owner can use Edit settings. Saving resets every guest's
-   ready status. When all guests are ready, the owner selects Start match.
+2. Public rooms are listed under your display name. For invitation-only
+   play, check Private room before selecting Create room. The owner can
+   use Copy in the lobby to share a code with up to seven friends.
+3. Use Edit settings to change the tray, timer or visibility. Switching
+   to private keeps players already in the lobby. New arrivals need
+   the code. Saving resets every guest's ready status.
+4. Guests review the cabinet, tray and timer and select Ready. The
+   owner selects Start match when every guest is ready.
 
 Everyone plays the same cabinet and controls their own dial. Each ball
 launched uses one shot. The cabinet limits how fast you can fire. You
@@ -244,9 +253,15 @@ reserved spins settle. Each device replays the launches and Dragon bonus
 pauses to verify the scores. The player with the highest machine payout
 wins. Equal scores share a rank.
 
-Match shots are free. Each player's catches and misses count toward
-their selected hall's jackpots. Chance awards go to the solo tray of the
-player who earned them and do not change the match score.
+At the first start, the room copies both live solo jackpots, including
+decimals. Every player in the room shares these pots. A rematch keeps
+the current room totals, even after returning to the lobby. A new room
+gets a fresh copy when it starts. Misses add 0.05 JP and 0.25 EXJP to
+this room alone. A win resets only that pot in this room.
+
+Match shots are free. They never increase the solo jackpots. Chance
+awards go to the solo tray of the player who earned them and do not
+change the match score.
 
 Guests can choose Rematch, then the owner selects Start rematch. To
 change the rules or invite new players between rounds, the owner selects

@@ -31,7 +31,7 @@ export function connectionScreen(api){
   const choices=[['community','Online hall'],['server','My server'],['practice','Practice']];
   let mode=net.mode,inFlight=0;
   const intro={
-    community:hostedPool?'Every player in the online hall shares JP and EXJP across all four machines and matches. Both pots keep their totals even when everyone leaves.':'All connected players share the same two pots. One game hosts the hall. When everyone leaves, the next group starts from its latest available copy.',
+    community:hostedPool?'The hall shares JP and EXJP across all four machines. Each room gets separate pots when its first match starts.':'All connected players share the same two pots. One game hosts the hall. When everyone leaves, the next group starts from its latest available copy.',
     server:'Connect to a persistent Tamaya server. All players who choose the same server share its JP and EXJP, even across restarts.',
     practice:'Keep both pots on this device. Practice works without a network connection. Online matches are disabled in this mode.'
   };
@@ -54,7 +54,7 @@ export function connectionScreen(api){
     $('privacy').hidden=mode==='practice';
     $('privacy').textContent=mode==='community'&&!hostedPool?
         'The hall uses PeerJS and WebRTC. Peers can see network addresses, anonymous ball results and recent payouts.':
-        'The server receives an anonymous session identifier, catches, misses and cabinet results. It does not receive your display name.';
+        'The server receives an anonymous session identifier, catches, misses and cabinet results. Public room listings include the owner’s display name.';
     error.hidden=true;
     apply.textContent=mode===net.mode?'Reconnect':'Save & switch';
   };

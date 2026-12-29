@@ -37,9 +37,35 @@
 #matchboard:has(.rival:nth-child(5)) #matchGoal{display:none}
 #matchboard:has(.rival:nth-child(5)) #clock{font-size:calc(6.8 * var(--u))}
 #matchboard:has(.rival:nth-child(5)) .rival{font-size:max(11px,calc(1.74 * var(--u)));padding-block:.14em}
+.matchPrivacy{cursor:pointer;display:flex;align-items:flex-start;gap:11px;padding:12px 14px;background:#ffffff08;border-radius:10px;border:1px solid #efcea526}
+.matchPrivacy:has(input:checked){border-color:#cfaf6380;background:#d9a6420d}
+.matchPrivacy input{appearance:auto;accent-color:#ebbd6a;width:18px;height:18px;flex:none;margin:2px 0}
+.matchPrivacy b{font-size:15px;color:#f1debd}
+.matchPrivacy small,.emptyRooms span{display:block;font-size:14px;line-height:1.45;margin-top:4px;color:#d4c5bd}
+.visibilityLine,.listTools{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#e8c994}
+#content .listTools button{margin:0;padding:5px 1px;font-size:14px}
+#roomList{max-height:min(34dvh,355px);min-width:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8a6e51 transparent;touch-action:pan-y}
+.openRoom{display:flex;align-items:center;gap:14px;padding:12px 4px;border-top:1px solid #fbcca32a}
+.roomCover{width:86px;height:76px;border-radius:9px;box-shadow:inset 0 0 0 1px #ffdc9240;background:url(art/banners.webp) 86% var(--row)/auto 402%}
+.openInfo{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}
+.openInfo b{color:#fff1cd;font:700 23px/1.15 var(--tall)}
+.openInfo span{font-size:14px;color:#d7c8c1;overflow-wrap:anywhere}
+.openInfo span:last-child{color:#efcd92;font-variant-numeric:tabular-nums}
+#content .openRoom .action{margin:0;padding:10px 17px;min-height:42px;font-size:16px}
+.emptyRooms{display:grid;justify-items:center;text-align:center;padding:18px 8px 20px;border-radius:12px;background:linear-gradient(120deg,#3f2527aa,#130e1599);border:1px solid #ce996441}
+.emptyRooms svg{width:30px;height:30px;color:#eabe77;margin-bottom:9px}
+.emptyRooms b{font-size:18px;color:#ffe9c8}
+#content .emptyRooms button{min-height:40px;font-size:14px;padding:9px 20px;margin:14px 0 0}
+@media(max-width:480px){
+  .openRoom{gap:8px}
+  .openInfo b{font-size:19px}
+  .roomCover{width:50px;height:66px}
+  #content .openRoom .action{padding:8px 12px}
+  .roomTabs button{font-size:14px}
+}
+@media(max-width:365px){.roomCover{display:none}}
 @media (max-height:800px){
-  #sheet:has(.matchMenu) #sheetTitle{overflow-wrap:anywhere}
-#sheet:has(.matchMenu) .paper{padding:18px 22px}
+  #sheet:has(.matchMenu) .paper{padding:18px 22px}
   #sheet:has(.matchMenu) #sheetTitle{margin:3px 38px 13px 0;font-size:30px}
   .matchMenu,.roomAction{gap:11px}
   .matchMenu .guideHero{min-height:64px;padding:9px 15px}

@@ -20,8 +20,8 @@ function hall(t,count,rules={tray:9,seconds:10},index=0){
     return r;
   };
   const host=make('host','Owner');
-  const join=(name='Guest')=>{
-    const guest=make('guest',name);
+  const join=(name='Guest',invite='')=>{
+    const guest=make('guest',name);guest.code=invite;
     const endpoint=()=>({
       open:false,metadata:{version:MATCH_PROTOCOL,game:'tamaya'},events:{},
       on(k,f){this.events[k]=f},send(m){
@@ -117,6 +117,22 @@ test('losing a guest leaves a running match intact and permits a new guest betwe
   host.backToLobby();drain();const again=join();
   assert.equal(again.id,1);start();assert.equal(again.mode,'race');
   host.leave();drain();assert.equal(again.mode,'closed');
+});
+test('private switch revokes cached public access and requires the right code for new guests',t=>{
+  const {host,rooms,join,ready,drain}=hall(t,2);
+  host.code='WXYZABCD';
+  ready();assert.equal(host.canStart,true);
+  host.changeRules(host.rules,true);drain();
+  assert.equal(rooms[1].privateRoom,true);
+  assert.equal(host.canStart,false);
+  assert.match(join().reason,/private/);
+  assert.match(join('Other','WRONG123').reason,/private/);
+  assert.equal(host.members.length,2);
+  assert.equal(join('Invited',host.code).mode,'lobby');
+  assert.equal(rooms[1].changeRules(host.rules,false),false);
+  host.changeRules(host.rules,false);drain();
+  assert.equal(join().mode,'lobby');
+  assert.equal(host.members.length,4);
 });
 test('a delayed pong does not remove a guest, but the last guest leaving cancels play',t=>{
   const {host,rooms,start,drain}=hall(t,2);

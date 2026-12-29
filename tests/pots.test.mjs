@@ -187,7 +187,8 @@ test('Dragon receipts bind the exact three digits on retries and reject invalid 
   const a=await processMessage(store,event,fixed(9999,284,firstUpgrade,firstNumber,405,firstUpgrade,0));
   assert.deepEqual(a.awards.map(k=>[k.reels,k.value]),[['284',14],['405',405],['777',5000]]);
   assert.deepEqual(await processMessage(store,event,fixed()),a);
-  assert.equal((await snapshot(store)).chances,3);
+  const totals=await snapshot(store);
+  assert.deepEqual([totals.chances,totals.match.chances],[2,1]);
   assert.equal(validAward({...a.awards[0],value:15}),false);
   assert.equal(validAward({...a.awards[0],reels:'999',value:27}),false);
   assert.equal(validAward({...a.awards[0],reels:'<b>'}),false);
@@ -208,10 +209,12 @@ test('Zero and padded stops survive receipt replay and consume one chance each w
       {kind:'EXJP',reels:'777'},{board:1},{stage:'JP',kind:'medium'},{value:-1},{value:null}])
     assert.equal(validAward({...zero,...fields}),false);
   assert.equal(first.progress,0);
-  assert.deepEqual(first.pool,{...basePool(),chances:3,hits:3,misses:4,jp:1000.2,ex:5001,version:1});
+  assert.deepEqual(first.pool,{...basePool(),chances:2,hits:2,misses:4,jp:1000.2,ex:5001,version:1,
+    match:{...basePool(),jp:1000.2,ex:5001,chances:1,hits:1,version:1}});
   assert.deepEqual(await processMessage(store,msg,fixed()),first);
   assert.deepEqual((await processMessage(store,play(token,2,'D'),fixed())).awards,[]);
-  assert.equal((await snapshot(store)).chances,3);
+  const totals=await snapshot(store);
+  assert.deepEqual([totals.chances,totals.match.chances],[2,1]);
 });
 test('An interrupted version 1.1 receipt keeps its original prize and reserved turn after upgrading',async t=>{
   const store=db();t.after(()=>store.close());

@@ -43,6 +43,8 @@ def run():
             if player==p:player.locator('#machines .machine').nth(cabinet).click()
             player.locator('#online').click()
             player.locator('#nickname').fill(name)
+        p.locator('#newMatch').click()
+        p.locator('#privateRoom').check()
         p.locator('#makeRoom').click()
         try:
             p.locator('#roomCode').wait_for(timeout=26000)
@@ -130,19 +132,22 @@ def run():
             print('Match verified',numbers(p),flush=True)
             p.wait_for_timeout(4000)
             pool=json.load(urlopen(url+'api/pool',timeout=6))['pool']
-            total=pool['hits']+pool['misses']
-            print('Server totals',pool,'events',total,flush=True)
-            assert total==240-int(p.locator('#credit').text_content())-int(q.locator('#credit').text_content())
+            assert pool['jp']==1000 and pool['ex']==5000
+            assert pool['hits']==pool['misses']==0
+            def match_pots(page):
+                return tuple(float(page.locator(k).text_content().replace(',','')) for k in ['#jp','#exjp'])
+            room_totals=match_pots(p)
+            assert room_totals==match_pots(q)
+            print('Room jackpots',room_totals,'solo pool',pool,flush=True)
             for a in [p,q]:
                 if cabinet in (0,2):assert a.locator('#reserveRail i.lit').count()==0
-                assert float(a.locator('#jp').text_content().replace(',',''))==pool['jp']
-                assert float(a.locator('#exjp').text_content().replace(',',''))==pool['ex']
             q.locator('#again').click()
             p.locator('#again:enabled').wait_for(timeout=5000)
             p.locator('#again').click()
             p.locator('#countdown').wait_for()
             q.locator('#countdown').wait_for()
-            print('Rematch accepted',flush=True)
+            assert match_pots(p)==match_pots(q)==room_totals
+            print('Rematch kept both room jackpots',flush=True)
             p.locator('#online').click()
             p.locator('#quit').click()
             q.locator('#soloBack').wait_for(timeout=14000)

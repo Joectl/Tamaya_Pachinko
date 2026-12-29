@@ -1,4 +1,4 @@
-import {basePool,validPool,settle,resolveChance,choose,validStream,validAward,validProgress,goals,qualify,reveal,potText,rulesVersion,dragonGuide,dragonExGuide,chanceRates,rateText} from './progressive.mjs';
+import {basePool,playPool,validPool,settle,resolveChance,choose,validStream,validAward,validProgress,goals,qualify,reveal,potText,rulesVersion,dragonGuide,dragonExGuide,chanceRates,rateText} from './progressive.mjs';
 import {MACHINES} from './machines.mjs';
 import {LANDING_MS} from './timing.mjs';
 import {ChanceShow} from './chance.mjs';
@@ -135,6 +135,19 @@ export class Pools{
     const award=resolveChance(a.pool,this.api.board(),n=>sequence.length?sequence.shift():choose(n));
     this.credit(a,award);this.update();
   }
+  enterRoom(jackpots){
+    this.room=jackpots;this.nextRead=0;
+    const a=this.account;
+    a.roomKeys??=Array.from(a.pending.match(/!/g)||[],()=>null);
+    a.roomKeys.push(jackpots.key);
+    this.mark('!');
+    this.api.persist();
+  }
+  leaveRoom(){this.room=null;this.nextRead=0}
+  meters(pool){return this.api.duel()&&this.room?this.room.meters:playPool(pool,this.api.duel())}
+  acceptRoom(key,meters){
+    if(this.room?.key===key&&validPool(meters)&&meters.version>=this.room.meters.version)this.room.meters=meters;
+  }
   mark(input){
     if(!validStream(input))throw Error('Invalid game outcome');
     // Let a real qualifying spin sit under the pointer / on the payline.
@@ -183,7 +196,7 @@ export class Pools{
     else start();
   }
   update(){
-    const a=this.current,p=a.pool,i=this.api.board();
+    const a=this.current,p=this.meters(a.pool),i=this.api.board();
     for(const [id,value] of [['jp',p.jp],['exjp',p.ex]]){
       const el=$(id),v=potText(value);
       if(el.textContent!==v){
@@ -201,13 +214,15 @@ export class Pools{
       $('dgCharges').textContent='×'+a.chances;
       $('dgCharges').title='JP Chances earned';
     }
-    $('poolMode').textContent=this.sample?'Test draw':this.connected?'JP Chance':this.endpoint?this.label:'Practice';
-    $('pots').title=(this.sample?'Debug pool':this.detail)+' JP Chance · '+qualify[i]+' Click for rules.';
-    $('pots').setAttribute('aria-label','JP '+potText(p.jp)+', EXJP '+potText(p.ex)+'. JP Chance. '+qualify[i]+' Jackpot rules.');
+    $('poolMode').textContent=this.sample?'Test draw':this.connected?(this.api.duel()?'Match JP':'Solo JP'):this.endpoint?this.label:'Practice';
+    $('pots').title=(this.sample?'Debug pool':this.api.duel()?'This room has its own jackpots. Rematches keep the totals.':this.detail)+' JP Chance · '+qualify[i]+' Click for rules.';
+    $('pots').setAttribute('aria-label',(this.api.duel()?'Match JP ':'JP ')+potText(p.jp)+', EXJP '+potText(p.ex)+'. JP Chance. '+qualify[i]+' Jackpot rules.');
     $('tickets').textContent=goals[i];
   }
   applyReceipt(result){
     const a=this.account;
+    if(a.roomKeys)a.roomKeys.splice(0,(a.pending.slice(0,result.count).match(/!/g)||[]).length);
+    if(result.roomKey)this.acceptRoom(result.roomKey,result.meters);
     a.pending=a.pending.slice(result.count);
     a.progress=result.progress;
     for(const prize of result.awards)this.credit(a,prize);
@@ -220,19 +235,28 @@ export class Pools{
     if(this.running||!this.endpoint||this.nextCheck>now||this.nextRead>now||document.hidden)return;
     this.running=true;
     try{
+      if(this.api.duel()&&this.room){
+        const key=this.room.key;
+        const result=await this.api.rooms({op:'meters',roomKey:key});
+        if(this.room?.key!==key)return;
+        if(!validPool(result.meters))throw Error('Unavailable');
+        this.acceptRoom(key,result.meters);
+        this.connected=true;this.trouble=0;this.nextRead=Date.now()+2200;
+        return;
+      }
       const r=await fetch(this.endpoint,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
         signal:AbortSignal.timeout(5500),redirect:'error'});
       const msg=await r.json();
       if(msg.v!==rulesVersion)throw Error('Version mismatch');
       if(!msg||!validPool(msg.pool))throw Error('Unavailable');
-      const old=a.pool;
+      const old=playPool(a.pool,this.api.duel()),next=playPool(msg.pool,this.api.duel());
       if(a.pool.version<=msg.pool.version)a.pool=msg.pool;
-      if(!this.transport&&this.connected&&!this.sample&&old.version<msg.pool.version&&
-        (old.jpWins<msg.pool.jpWins||old.exWins<msg.pool.exWins)&&!msg.awards?.some(x=>x.kind===msg.pool.previous)){
-        this.api.notify('A player won '+msg.pool.previous+' · '+fmt(msg.pool.lastWin)+' balls');
+      if(!this.transport&&this.connected&&!this.sample&&old.version<next.version&&
+        (old.jpWins<next.jpWins||old.exWins<next.exWins)&&!msg.awards?.some(x=>x.kind===next.previous)){
+        this.api.notify('A player won '+next.previous+' · '+fmt(next.lastWin)+' balls');
       }
       this.connected=true;this.trouble=0;
-      this.detail=this.transport?.detail||'All players in this hall share both pots across all four machines. The server saves the totals between sessions.';
+      this.detail=this.transport?.detail||'All four machines share solo jackpots. Each match room has separate jackpots.';
       this.label='JP Chance';this.nextRead=Date.now()+3200;
 
     }catch(error){
@@ -246,14 +270,14 @@ export class Pools{
     }finally{this.running=false;this.update()}
   }
   info(){
-    const a=this.revealed(),i=this.api.board();
+    const a=this.revealed(),i=this.api.board(),p=this.meters(a.pool);
     const rules=MACHINES.map((m,j)=>'<div class="'+(i===j?'active':'')+'" style="--tone:'+['#ffaf77','#ffb3dd','#87e3ff','#79eacb'][j]+'"><strong>'+m.name+' · '+reveal[j]+'</strong>'+qualify[j]+'</div>').join('');
-    const history=a.history.slice(0,10).map(x=>'<li><span>'+new Date(x.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+MACHINES[x.board].name+' · '+(x.reels?(x.stage==='EXJP'?'999 → ':'')+x.reels+' · ':'')+x.stage+(x.kind==='JP'||x.kind==='EXJP'?' win':' Chance')+'</span><strong>'+(x.value?'+'+fmt(x.value):'0 balls')+'</strong></li>').join('');
+    const history=a.history.slice(0,10).map(x=>'<li><span>'+new Date(x.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+MACHINES[x.board].name+(x.duel?' · Match · ':' · ')+(x.reels?(x.stage==='EXJP'?'999 → ':'')+x.reels+' · ':'')+x.stage+(x.kind==='JP'||x.kind==='EXJP'?' win':' Chance')+'</span><strong>'+(x.value?'+'+fmt(x.value):'0 balls')+'</strong></li>').join('');
     const odds=chanceRates[i],name=MACHINES[i].name;
     const row=(message,rate)=>'<span>'+message+'</span><strong>'+rateText(rate)+'</strong>';
     this.api.modal('Progressive jackpots','JP & EXJP',
-      '<div class="guideHero poolHero" style="--row:'+i*100/3+'%"><span>'+(this.sample?'Test pool':this.connected?'Live pool':this.label)+'</span><b>JP '+potText(a.pool.jp)+' &nbsp; EXJP '+potText(a.pool.ex)+'</b></div>'+
-      '<p>Each miss adds <strong>0.05 to JP</strong> and <strong>0.25 to EXJP</strong>. A jackpot pays the whole balls shown, rounded down. Only the winning pot resets.</p>'+
+      '<div class="guideHero poolHero" style="--row:'+i*100/3+'%"><span>'+(this.sample?'Test pool':this.connected?(this.api.duel()?'Match pool':'Solo pool'):this.label)+'</span><b>JP '+potText(p.jp)+' &nbsp; EXJP '+potText(p.ex)+'</b></div>'+
+      '<p>Each room copies solo JP and EXJP at first start and keeps its own totals for rematches. Each miss adds <strong>0.05 to JP</strong> and <strong>0.25 to EXJP</strong>. A jackpot pays the whole balls shown, rounded down. Only the winning pot resets.</p>'+
       '<div class="groupTitle">Earn a JP Chance</div><div class="jpGuide">'+rules+'</div>'+
       '<div class="groupTitle">'+name+' · JP Chance</div>'+
       (i===0?'<p>'+dragonGuide+' For example, 284 pays 2 + 8 + 4 = 14 balls.</p>':'')+
