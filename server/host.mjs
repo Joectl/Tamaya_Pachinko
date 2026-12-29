@@ -20,6 +20,10 @@ export class Store{
   constructor(filename,sql) {
     this.handle=new DatabaseSync(filename);
     this.handle.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3500; PRAGMA synchronous=FULL');
+    if(this.handle.prepare("SELECT name FROM pragma_table_info('accounts') WHERE name='role'").get())
+      sql=sql.replace(/ALTER TABLE `accounts` ADD `role`[^;]+;/,'');
+    if(this.handle.prepare("SELECT name FROM pragma_table_info('players') WHERE name='edited_balance'").get())
+      sql=sql.replace(/ALTER TABLE `players` ADD `edited_balance`[^;]+;/,'');
     this.handle.exec(sql.replaceAll('CREATE TABLE ','CREATE TABLE IF NOT EXISTS ').replaceAll('CREATE UNIQUE INDEX ','CREATE UNIQUE INDEX IF NOT EXISTS '));
   }
   prepare(sql){return new Stmt(this.handle,sql)}

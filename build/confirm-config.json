@@ -1,0 +1,48 @@
+{
+  "jobs": 6,
+  "seed": 48669031,
+  "count": 60000,
+  "counts": [
+    200000,
+    60000,
+    60000,
+    60000
+  ],
+  "repeat": 50,
+  "policies": [
+    [
+      {
+        "power": 7
+      },
+      {
+        "power": 10
+      }
+    ],
+    [
+      {
+        "power": 0
+      },
+      {
+        "power": 1
+      }
+    ],
+    [
+      {
+        "power": 30,
+        "single": true
+      },
+      {
+        "power": 26,
+        "single": true
+      }
+    ],
+    [
+      {
+        "power": 33
+      },
+      {
+        "power": 34
+      }
+    ]
+  ]
+}

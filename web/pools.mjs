@@ -195,10 +195,12 @@ export class Pools{
       }
     }
     $('poolLight').className=this.sample?'test':this.connected?'on':'';
-    $('dgJValue').textContent=potText(p.jp);
-    $('dgEValue').textContent=potText(p.ex);
-    $('dgCharges').textContent='×'+a.chances;
-    $('dgCharges').title='JP Chances earned';
+    if($('dgJValue')){
+      $('dgJValue').textContent=potText(p.jp);
+      $('dgEValue').textContent=potText(p.ex);
+      $('dgCharges').textContent='×'+a.chances;
+      $('dgCharges').title='JP Chances earned';
+    }
     $('poolMode').textContent=this.sample?'Test draw':this.connected?'JP Chance':this.endpoint?this.label:'Practice';
     $('pots').title=(this.sample?'Debug pool':this.detail)+' JP Chance · '+qualify[i]+' Click for rules.';
     $('pots').setAttribute('aria-label','JP '+potText(p.jp)+', EXJP '+potText(p.ex)+'. JP Chance. '+qualify[i]+' Jackpot rules.');

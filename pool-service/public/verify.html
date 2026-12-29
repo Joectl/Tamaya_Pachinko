@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b10">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Verify Windows sign-in • Tamaya Pachinko</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<main id="entry" aria-labelledby="entryTitle">
+  <div class="entrance">
+    <div class="crest"><img src="mark.svg" alt=""><div>Tamaya<small>Pachinko</small></div></div>
+    <div class="signPanel">
+      <div class="entryRule"><i></i></div>
+      <h1 id="entryTitle">Verify Windows sign-in</h1>
+      <p id="entryDetail">Use the code shown in your Tamaya app. Only approve a sign-in you started yourself.</p>
+      <div id="entryOptions">
+        <form id="entryForm" novalidate autocomplete="off">
+          <label>Windows verification code
+            <input id="verifyCode" required placeholder="XXXX XXXX XXXX XXXX" maxlength="23" spellcheck="false" autocapitalize="characters">
+          </label>
+          <button id="next" class="goldButton" type="submit">Continue</button>
+        </form>
+      </div>
+      <div id="entryMessage" role="status"></div>
+    </div>
+    <div class="doorFoot"><span>Tamaya for Windows</span><span>Admin69</span></div>
+  </div>
+</main>
+<script type="module" src="verify.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+[
+  {
+    "i": 0,
+    "seed": 7712345,
+    "single": false,
+    "shots": 18000,
+    "samples": 1657853,
+    "maxSpeedChange": 307.727190657031,
+    "kicks": 4375,
+    "slowReversals": 4293,
+    "recovered": 0
+  },
+  {
+    "i": 1,
+    "seed": 7712346,
+    "single": false,
+    "shots": 18000,
+    "samples": 223655,
+    "maxSpeedChange": 306.7618587925477,
+    "kicks": 123,
+    "slowReversals": 33,
+    "recovered": 0
+  },
+  {
+    "i": 2,
+    "seed": 7712347,
+    "single": false,
+    "shots": 18000,
+    "samples": 193578,
+    "maxSpeedChange": 301.0015448836043,
+    "kicks": 200,
+    "slowReversals": 71,
+    "recovered": 0
+  },
+  {
+    "i": 3,
+    "seed": 7712348,
+    "single": false,
+    "shots": 18000,
+    "samples": 299732,
+    "maxSpeedChange": 303.2343179490076,
+    "kicks": 1395,
+    "slowReversals": 439,
+    "recovered": 0
+  },
+  {
+    "i": 0,
+    "seed": 7712345,
+    "single": true,
+    "shots": 18000,
+    "samples": 1679786,
+    "maxSpeedChange": 305.52518857339464,
+    "kicks": 3677,
+    "slowReversals": 3634,
+    "recovered": 0
+  },
+  {
+    "i": 1,
+    "seed": 7712346,
+    "single": true,
+    "shots": 18000,
+    "samples": 198768,
+    "maxSpeedChange": 300.9417502108947,
+    "kicks": 121,
+    "slowReversals": 46,
+    "recovered": 0
+  },
+  {
+    "i": 2,
+    "seed": 7712347,
+    "single": true,
+    "shots": 18000,
+    "samples": 191599,
+    "maxSpeedChange": 306.5881681172988,
+    "kicks": 278,
+    "slowReversals": 94,
+    "recovered": 0
+  },
+  {
+    "i": 3,
+    "seed": 7712348,
+    "single": true,
+    "shots": 18000,
+    "samples": 198465,
+    "maxSpeedChange": 289.30601591995566,
+    "kicks": 458,
+    "slowReversals": 72,
+    "recovered": 0
+  }
+]

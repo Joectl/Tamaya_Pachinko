@@ -41,7 +41,7 @@ Test-NativeResult 'Compiling Windows resources'
 $target=Join-Path $OutDir 'TamayaPachinko.exe'
 & $vc.FullName /nologo /c /utf-8 /std:c++20 /permissive- /O2 /MT /EHsc /W3 /GS /guard:cf /D_WIN32_WINNT=0x0A00 /Fo:build\game.obj native\main.cpp
 Test-NativeResult 'Compiling launcher'
-& "$bin\link.exe" /nologo /MACHINE:X64 /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /OPT:REF /OPT:ICF /guard:cf /MANIFEST:EMBED /MANIFESTINPUT:native\app.manifest /MANIFESTUAC:NO "/OUT:$target" build\game.obj build\game.res WebView2LoaderStatic.lib User32.lib Gdi32.lib Shell32.lib Dwmapi.lib Advapi32.lib Shlwapi.lib Ole32.lib Oleaut32.lib Version.lib Uuid.lib
+& "$bin\link.exe" /nologo /MACHINE:X64 /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /OPT:REF /OPT:ICF /guard:cf /MANIFEST:EMBED /MANIFESTINPUT:native\app.manifest /MANIFESTUAC:NO "/OUT:$target" build\game.obj build\game.res WebView2LoaderStatic.lib User32.lib Gdi32.lib Shell32.lib Dwmapi.lib Advapi32.lib Crypt32.lib Shlwapi.lib Ole32.lib Oleaut32.lib Version.lib Uuid.lib
 Test-NativeResult 'Linking game'
 Get-Item -LiteralPath $target | Select-Object FullName,Length
 & "$bin\dumpbin.exe" /NOLOGO /DEPENDENTS $target

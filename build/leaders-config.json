@@ -1,0 +1,96 @@
+{
+  "jobs": 6,
+  "seed": 77133942,
+  "count": 50000,
+  "repeat": 5,
+  "policies": [
+    [
+      {
+        "power": 1
+      },
+      {
+        "power": 80,
+        "clear": 330,
+        "active": 7,
+        "delay": 2
+      },
+      {
+        "power": 6
+      },
+      {
+        "power": 7,
+        "active": 52,
+        "delay": 1
+      },
+      {
+        "power": 7,
+        "active": 40,
+        "delay": 1
+      }
+    ],
+    [
+      {
+        "power": 40,
+        "active": 0,
+        "delay": 3
+      },
+      {
+        "power": 30,
+        "active": 0,
+        "delay": 3
+      },
+      {
+        "power": 85,
+        "active": 0,
+        "delay": 3
+      },
+      {
+        "power": 45,
+        "active": 0,
+        "delay": 3
+      },
+      {
+        "power": 60,
+        "active": 0,
+        "delay": 3
+      }
+    ],
+    [
+      {
+        "power": 41
+      },
+      {
+        "power": 51,
+        "single": true
+      },
+      {
+        "power": 43
+      },
+      {
+        "power": 26,
+        "single": true
+      },
+      {
+        "power": 38
+      }
+    ],
+    [
+      {
+        "power": 70
+      },
+      {
+        "power": 38
+      },
+      {
+        "power": 18
+      },
+      {
+        "power": 40,
+        "resumeAt": 0
+      },
+      {
+        "power": 21
+      }
+    ]
+  ]
+}

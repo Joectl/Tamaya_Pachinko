@@ -1,0 +1,59 @@
+/* The admin panel uses the same dialog and type as the game settings. */
+#sheet:has(#hallAdmin){width:min(94vw,805px)}
+#sheet:has(#hallAdmin) .paper{max-height:90dvh;overscroll-behavior:contain}
+#hallAdmin{display:grid;gap:14px;font-variant-numeric:tabular-nums;min-width:0;grid-template-columns:minmax(0,1fr)}
+#hallAdmin .adHead,#adSearch,.adFoot,.adHistory li{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#hallAdmin .adHead .tabbar{width:min(75%,370px)}
+#adBody,#adDetails,.adEdit,#adForm,#adConfirm{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#adNotice{color:#ffb999;background:#462a27;padding:10px 14px;border-radius:8px;font-size:14px;overflow-wrap:anywhere}
+#adNotice.success{background:#14302a;color:#a6f0c6}
+#adNotice:empty{display:none}
+#hallAdmin input{padding:10px 13px;border:1px solid #79624f;background:#09080e;border-radius:8px;color:#fff;user-select:text;min-width:0;width:100%}
+#hallAdmin input::placeholder{color:#bbb2b3}
+#hallAdmin small{display:block;color:#c0b6bd;font:500 13px/1.4 var(--body);margin-top:3px}
+#hallAdmin em{color:#89e4c1;font-style:normal}
+#hallAdmin bdi{font-weight:700;overflow-wrap:anywhere;user-select:text}
+#hallAdmin .adRow{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto 20px;gap:12px;text-align:left;padding:11px 12px;border-bottom:1px solid #f4d39921;align-items:center}
+#hallAdmin .adRow b{font:700 20px/1.1 var(--tall);color:#ffe1a6;text-align:right}
+#hallAdmin button.adRow:hover{background:#edc9890c}
+#hallAdmin button.adRow>span:last-child{font-size:22px;color:#f1c77e;text-align:right}
+#hallAdmin .adLabels{background:#08070c70;border-radius:8px 8px 0 0;font-size:12px;color:#d2bbb1;letter-spacing:.08em;text-transform:uppercase}
+.adFoot{margin-top:16px;font-size:13px;color:var(--muted)}
+.adFoot>span{margin-right:auto}
+.adSummary{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(110deg,#37242a,#1f1d25);border:1px solid #ebbc7d47;border-radius:12px;padding:16px}
+.adSummary>div:first-child{margin-right:auto;min-width:0;font-size:19px}
+.adAmount{font:700 28px/1 var(--tall);color:var(--gold);text-align:right}
+.adMetrics,.adPots{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.adMetrics>div{padding:12px;border-radius:9px;background:#07070d70}
+.adMetrics strong{display:block;font:700 22px/1.25 var(--tall);overflow-wrap:anywhere}
+#hallAdmin .groupTitle{margin:12px 0 0;color:var(--gold)}
+.adTable{overflow:auto;border-radius:8px;border:1px solid #ebbc7d29}
+#adDetails table{border-collapse:collapse;width:100%;text-align:right;font-size:13px;white-space:nowrap}
+#adDetails :is(td,th){padding:11px 8px;border-bottom:1px solid #f4d39917}
+#adDetails th:first-child{text-align:left}
+#adDetails thead{background:#0a080f8c;color:#d8c7bd}
+#adDetails td:last-child{font-weight:700;color:#f4d298}
+.adHistory{list-style:none;margin:0;padding:0}
+#hallAdmin .adHistory li{border-bottom:1px solid #f4d39921;padding:11px 0;font-size:14px}
+.adPots{grid-template-columns:1fr 1fr;gap:16px}
+.adPots article{display:grid;gap:10px;border:1px solid #d6a45273;border-radius:14px;padding:22px;color:#ffdc89;background:radial-gradient(ellipse at 0 0,#61401e87,transparent 80%),#100f14}
+.adPots .EXJP{border-color:#9f82e992;color:#deccff;background:radial-gradient(ellipse at 0 0,#442e758f,transparent 80%),#100f14}
+.adPots h3{display:flex;align-items:center;gap:.5em;font:700 22px/1 var(--tall)}
+.adPots b{font:700 clamp(28px,4vw,42px)/1 var(--tall);overflow-wrap:anywhere}
+.adPots button{margin-top:12px}
+.adEdit{width:min(100%,465px);justify-self:center;padding:16px 0}
+.adEdit h3{font:700 25px/1.15 var(--tall)}
+#hallAdmin #adUnits{font:700 27px/1.1 var(--tall)}
+.adReview{padding:18px;background:#ffffff08;border:1px solid #e1b46e61;border-radius:12px;text-align:center;font:700 28px/1.2 var(--tall);overflow-wrap:anywhere}
+@media(max-width:620px){
+  #sheet:has(#hallAdmin) .paper{padding:20px 15px}
+  .adPots{grid-template-columns:1fr}
+  .adMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #hallAdmin .tabbar button{padding:8px 5px;font-size:13px}
+  #hallAdmin .adHead,#adSearch,.adFoot{gap:7px;font-size:13px}
+  #hallAdmin .secondary,#hallAdmin .smButton{font-size:14px;padding:9px}
+  .adSummary{gap:12px}
+  .adSummary .action{width:100%}
+  #hallAdmin .adRow{grid-template-columns:minmax(0,1fr) auto 10px;padding:10px 6px;gap:7px}
+  .adPots article{padding:16px}
+}

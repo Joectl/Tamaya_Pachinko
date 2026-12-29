@@ -14,9 +14,12 @@ async function get(path){
 const root=await get('/');
 assert.equal(new URL(root.url).pathname,'/play');
 const html=await root.text();
-for(const name of ['launch','machines','online','debug','pots','knob','reserve'])
+for(const name of ['launch','machines','online','pots','knob','reserve'])
   assert.ok(html.includes('id="'+name+'"'),'missing '+name);
 assert.ok(html.includes('href="/hall"')&&html.includes('src="browser.mjs"'));
+assert.ok(!html.includes('id="diagnostics"')&&!html.includes('id="debug"')&&!html.includes('id="dgGive"'));
+const verifyPage=await (await get('/verify')).text();
+assert.ok(verifyPage.includes('id="verifyCode"')&&verifyPage.includes('src="verify.mjs"'));
 const hall=await (await get('/hall')).text();
 assert.match(hall,/href="\/"[^>]*>.*Play now<\/a>/s);
 const data=await (await get('/api/pool')).json();

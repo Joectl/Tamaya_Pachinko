@@ -1,0 +1,37 @@
+#reserve{
+ --lit:#ffbf42;--tint:#ffe6a9;--warm:#ba550a;
+ display:grid;gap:calc(.76*var(--u));width:100%;min-width:0;
+}
+#reserve.tide{--lit:#3fe7ff;--tint:#a9f7ff;--warm:#0d65b2}
+#reserveCaption{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;color:#e6dedd;line-height:1.2;font-size:max(12px,calc(1.66*var(--u)))}
+#reserveCaption b{font:700 calc(2.1*var(--u))/1 var(--tall);color:var(--tint);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#reserveRail{
+ width:100%;display:grid;grid-template-columns:repeat(10,1fr);align-items:center;
+ gap:2.03%;padding:1.62% 3.2%;border-radius:999px;
+ background:linear-gradient(#0b080d,#19131a) padding-box,linear-gradient(#5a4537,#d3b581 24%,#584033 55%,#332631 91%,#866745) border-box;
+ border:1px solid transparent;box-shadow:inset 0 2px 5px #000c,0 1px 6px #0005
+}
+#reserveRail i{
+ display:block;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 1px 3px #000,0 .8px 0 #9b806d99;
+ background:radial-gradient(circle at 45% 72%,#403942,#29232c 37%,#180f16 65%,#070509);
+ position:relative
+}
+#reserveRail i:after{
+ content:'';position:absolute;inset:7%;border-radius:50%;opacity:0;
+ background:radial-gradient(circle at 30% 22%,#fff 5%,var(--tint) 13%,var(--lit) 36%,var(--warm) 63%,var(--lit) 79%,#fff 94%);
+ box-shadow:0 0 5px var(--lit),inset 0 0 1px white;transform:scale(.4);
+ transition:transform .18s cubic-bezier(.2,.9,.4,1.55),opacity .2s
+}
+#reserveRail i.lit:after{opacity:1;transform:none}
+.reduce #reserveRail i:after{transition:none}
+#reserve.full #reserveCaption b{letter-spacing:.035em;text-shadow:0 0 7px var(--warm)}
+#reserve.full #reserveCaption b:before{content:'FULL  ';font:700 .73em var(--body);color:var(--tint);letter-spacing:.12em}
+@media(max-aspect-ratio:4/5){
+ #right #reserve{grid-column:1/4;grid-row:2;display:flex;align-items:center;gap:2vw;padding:.25vh 0 .64vh}
+ #reserveCaption{white-space:nowrap;font-size:2.74vw;gap:2vw}
+ #reserveCaption b{font-size:3.35vw}
+ #reserveRail{padding:.6vw 2.75vw;gap:2vw;flex:1}
+ #reserveRail i{width:max(9px,2.56vw);justify-self:center}
+ #reserve.full #reserveCaption b:before{display:none}
+}
+

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d080e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/hall-display.css">
+<title>Tamaya Pachinko • Live jackpots</title>
+</head>
+<body>
+<main>
+ <header>
+  <div class="brand"><img src="/favicon.svg" width="65" height="65" alt=""><div>Tamaya<small>Pachinko</small></div></div>
+  <div class="actions">
+   <div role="status" id="status"><i></i><span id="state">Connecting</span></div>
+   <a class="play" href="/"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4.7Q5 1.8 7.5 3.2L21 10.7Q23 12 21 13.3L7.5 20.8Q5 22.2 5 19.3Z"/></svg>Play now</a>
+  </div>
+ </header>
+ <h1>Shared jackpots</h1>
+ <section class="prizes" aria-label="Live virtual ball totals">
+  <article class="gold">
+   <h2>JP</h2>
+   <b id="jp">—</b>
+   <small>+0.05 per missed ball</small>
+  </article>
+  <article class="violet">
+   <h2>EXJP</h2>
+   <b id="ex">—</b>
+   <small>+0.25 per missed ball</small>
+  </article>
+ </section>
+ <div class="summary">
+  <span>Played <b id="played">—</b></span>
+  <span>Catches <b id="hits">—</b></span>
+  <span>JP wins <b id="jpWins">—</b></span>
+  <span>EXJP wins <b id="exWins">—</b></span>
+ </div>
+ <p aria-live="polite" id="latest">Waiting for the first update…</p>
+ <div class="paths" aria-label="How to earn a JP Chance">
+   <span><b>Crimson Dragon</b>777 only · 1 in 20 spins</span>
+   <span><b>Sakura Moon</b>Open the wings and catch V</span>
+   <span><b>Koi Current</b>Land on the gold JP Chance slice</span>
+   <span><b>Lucky Neko</b>Collect all three colors</span>
+ </div>
+ <details id="odds">
+   <summary>Bonus odds by machine</summary>
+   <div class="tables">
+     <table>
+       <thead><tr><th scope="col">Machine</th><th scope="col">Win JP</th><th scope="col">Enter EXJP Chance</th><th scope="col">Win EXJP</th></tr></thead>
+       <tbody id="rates"></tbody>
+     </table>
+     <div class="stops">
+       <h3>Crimson Dragon</h3>
+       <p>Every START catch pays 2 balls and earns a spin, even during rush. Up to 10 extra spins can wait. A full reserve pays 5 extra balls instead of adding a turn.</p>
+       <p>All reels run from 0 to 9. When the first two match, the last reel slows down. A regular <b>777</b> only opens JP Chance. Other triples pay 33 and open the gate for 10 seconds.</p>
+       <p><b>Dragon rush pauses</b> during JP Chance and EXJP Chance. START stays open and the reserve keeps filling. The timer and queued spins resume when the final result closes.</p>
+       <p>In JP Chance, <b>777</b> wins JP and <b>999</b> starts EXJP Chance. Otherwise, add the three digits. A spin of 284 pays 14 balls.</p>
+       <p>In EXJP Chance, all three reels can show zero. <b>777</b> wins EXJP. Every other result from <b>000</b> to <b>999</b> pays its numeric value. For example, 007 pays 7 balls and 000 pays none.</p>
+       <p>Three in four regular pairs match on the first two reels. Among ordinary outcomes, those two reels match and the third differs on <b>20.37%</b> of JP rolls and <b>19.02%</b> of EXJP rolls. Both favor 77 followed by a different digit. JP also favors 99. The win and upgrade rates stay fixed.</p>
+     </div>
+   </div>
+   <p class="note">The first two columns of odds apply during JP Chance. The final column applies during EXJP Chance. On Sakura, Koi and Neko, ordinary awards are 3, 5 or 8 balls in JP Chance and 25, 40 or 60 in EXJP Chance.</p>
+ </details>
+ <footer>
+  <p id="instructions">Use this address in <strong>Settings → Jackpot connection → My server</strong>.</p>
+  <div class="address"><input id="url" readonly aria-label="Jackpot server address"><button id="copy">Copy address</button></div>
+  <p class="fine">Both pots are shared. A win rounds down to whole balls and resets only that pot. Virtual balls only.</p>
+ </footer>
+</main>
+<script src="/hall-display.mjs" type="module"></script>
+</body>
+</html>

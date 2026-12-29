@@ -8,6 +8,8 @@
 !pool-service/lib
 !pool-service/lib/progressive.mjs
 !pool-service/lib/service.mjs
+!pool-service/lib/auth.mjs
+!pool-service/lib/player.mjs
 !pool-service/drizzle
 !pool-service/drizzle/*.sql
 !pool-service/public

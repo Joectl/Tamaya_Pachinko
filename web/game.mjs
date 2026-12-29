@@ -6,7 +6,6 @@ import { loadArt,Renderer } from './renderer.mjs';
 import { dialControl,tray } from './controls.mjs';
 import { paintIcons,icon } from './icons.mjs';
 import { AudioRig } from './audio.mjs';
-import { DebugPanel } from './debug.mjs';
 import { Online } from './online.mjs';
 import { Pools } from './pools.mjs';
 import { net,connectionScreen } from './connection.mjs';
@@ -61,7 +60,7 @@ let current=account.index, sim=account.cabinets[current],trial=null,trialWallet=
 let guided=false,guideTick=0;
 let auto=false,manual=false,touched=false,tap=false,paused=false,speed=1;
 let race=null,online=null,renderer=null,pools=null,dial=null,debug=null;
-let initialised=false, dirty=false;
+let initialised=false, dirty=false,admin=false;
 let pendingResize=0,clock=0,accumulator=0,lastRender=0;
 let toastTimer,modalClose=null,isFull=false;
 let lastUi=['','',''],lastPerf=performance.now(), lastSave=0;
@@ -122,18 +121,18 @@ function event(kind,data){
   if(kind==='payout'){
     if(!race)addBalls(data.value,!!trial);
     if(!race&&!trial)account.returns[current].regular+=data.value;
-    debug.record(data.tag+'  +'+fmt(data.value));
+    debug?.record(data.tag+'  +'+fmt(data.value));
     if(data.displayValue===0)return;
     if(data.displayValue!==data.value)data={...data,value:data.displayValue};
     delta(data.value);
-  }else if(kind==='result'&&data.code==='D')debug.record('777 · JP Chance');
-  else if(kind==='spin')debug.record(sim.index===0?'Reel spin':'Wheel turned');
-  else if(kind==='open')debug.record('Wings opened');
-  else if(kind==='recover')debug.record('Ball returned to drain');
+  }else if(kind==='result'&&data.code==='D')debug?.record('777 · JP Chance');
+  else if(kind==='spin')debug?.record(sim.index===0?'Reel spin':'Wheel turned');
+  else if(kind==='open')debug?.record('Wings opened');
+  else if(kind==='recover')debug?.record('Ball returned to drain');
   renderer.event(kind,data);audio.event(kind,data);
 }
 function startTrial(fresh=false){
-  if(trial||race)return;
+  if(!admin||!player.active||trial||race)return;
   persist();
   trialWallet=account.wallet;
   trial=new Simulation(current,randomSeed(),event);
@@ -141,17 +140,17 @@ function startTrial(fresh=false){
   trial.trails=sim.trails;
   sim=trial;
   pools.test(true);$('trial').hidden=false;
-  debug.reset();renderer.prepare(sim.board);
-  debug.record('Isolated test started');
+  debug?.reset();renderer.prepare(sim.board);
+  debug?.record('Isolated test started');
   refresh();
 }
 function finishTrial(show=true){
   if(!trial)return;
-  const trails=sim.trails&&debug.visible;
+  const trails=sim.trails&&debug?.visible;
   speed=1;trial=null;sim=account.cabinets[account.index];current=account.index;
   sim.trails=trails;
   pools.test(false);$('trial').hidden=true;
-  debug.reset();renderer.prepare(sim.board);
+  debug?.reset();renderer.prepare(sim.board);
   pause(false);setAuto(false);dial.draw(account.powers[current]);
   if(show)notify('Saved game restored');
   refresh();
@@ -179,7 +178,7 @@ function boardAppearance(transition=true){
   if(transition&&!prefs.quiet){
     $('frame').classList.remove('change');void $('frame').offsetWidth;$('frame').classList.add('change');
   }
-  debug.reset();pools.update();lastUi=[];refresh();
+  debug?.reset();pools.update();lastUi=[];refresh();
 }
 function select(i){
   if(race||!validIndex(i)||i===current)return;
@@ -256,7 +255,7 @@ function dismiss(){
 function help(tab=0){
   const m=MACHINES[current];
   const keys=[['Launch balls','Hold Space'],['Auto-launch','A'],['Guided launch in solo play','T'],['Adjust power','←','→'],['Switch machines','1','2','3','4'],
-    ['Pause or resume','P'],['Mute or unmute','M'],['How to play','H'],['Debug panel','F3'],['Full screen','F11'],['Back','Esc']];
+    ['Pause or resume','P'],['Mute or unmute','M'],['How to play','H'],...(admin?[['Debug panel','F3']]:[]),['Full screen','F11'],['Back','Esc']];
   const tabs=['Play','Machine','Strategy','Controls'];
   let html='<div class="tabbar">'+tabs.map((v,i)=>'<button data-help="'+i+'" aria-pressed="'+(tab===i)+'">'+v+'</button>').join('')+'</div>';
   html+='<div class="guideHero" style="--row:'+current*100/3+'%"><span>'+m.kind+'</span><b>'+m.name+'</b></div>';
@@ -297,6 +296,7 @@ function settings(){
   modal('Tamaya Pachinko','Settings',
     '<div class="playerLine"><span id="playerName"></span><b id="syncLabel">Saved online</b></div>'+
     '<div class="acctControls">'+
+    (admin?'<button class="secondary" id="openAdmin">Admin panel</button>':'')+
     '<button class="lightAction" id="logOut">Sign out</button></div>'+
     '<div class="groupTitle">Audio</div>'+range('music','Music')+range('effects','Sound effects')+
     toggle('mute','Mute all audio','Shortcut M')+'<div class="line"></div>'+
@@ -323,7 +323,17 @@ function settings(){
   }
   player.announce();
   $('logOut').onclick=signOut;
-  $('playerName').textContent=player.info.player;
+  if(admin)$('openAdmin').onclick=async()=>{
+    const button=$('openAdmin');
+    try{
+      const {openAdmin}=await import('./admin.mjs');
+      if(button.isConnected&&modalOpen()&&player.active)openAdmin({modal,settings,updated:target=>{
+        if(target==='JP'||target==='EXJP'){pools.nextRead=0;pools.pump()}
+        else player.schedule();
+      }});
+    }catch{button.textContent='Retry admin panel'}
+  };
+  $('playerName').textContent=player.info.player+' · '+(player.info.role==='admin'?'Admin':'User');
   $('stats').onclick=records;$('about').onclick=about;
   if($('chooseNet'))$('chooseNet').onclick=chooseConnection;
 }
@@ -346,7 +356,7 @@ function records(){
     '<button class="secondary" id="back">Back to settings</button>');$('back').onclick=settings;
 }
 function about(){
-  modal('Version 1.7.0','Tamaya Pachinko',
+  modal('Version 1.8.1','Tamaya Pachinko',
     '<p>Four original Japanese-style cabinets. All play is for virtual balls only.</p>'+
     '<p class="fine">Pachinko art by OpenAI imagegen. Original music, mechanical samples and victory cue by Sound. Metallic impacts respond to ball collisions.</p>'+
     '<p class="fine" id="serviceInfo"></p>'+
@@ -434,7 +444,7 @@ function enterMatch(match,me,other){
   $('matchMachine').replaceChildren(card);put('matchGoal',MACHINES[current].goal);
   $('online').innerHTML=icon('stop')+'Leave duel';
   $('pause').disabled=true;put('wonLabel','Score');document.querySelector('#tray h2').textContent='Shots left';
-  $('status').hidden=true;debug.toggle(false);renderer.showCollision=false;boardAppearance();
+  $('status').hidden=true;debug?.toggle(false);renderer.showCollision=false;boardAppearance();
 }
 function exitMatch(){
   cancelFire();race=null;accumulator=0;
@@ -442,7 +452,7 @@ function exitMatch(){
   $('soloMenu').hidden=false;$('matchboard').hidden=true;$('countdown').hidden=true;
   $('online').innerHTML=icon('online')+'Play online';$('pause').disabled=false;
   put('wonLabel','Balls won');document.querySelector('#tray h2').textContent='Ball tray';
-  debug.toggle(false);boardAppearance();persist();
+  debug?.toggle(false);boardAppearance();persist();
 }
 function fire(){
   if(!player.active||paused||modalOpen()||balance()<1||!sim.ready)return;
@@ -484,7 +494,7 @@ function frame(now){
     while(accumulator>=STEP&&units++<70){tick();accumulator-=STEP}
     clock+=dt*speed;
   }
-  debug.frame(now,duration);
+  debug?.frame(now,duration);
   const moving=(sim.balls.length||sim.spin||sim.feature||renderer.fx.length||renderer.particles.length||sim.wind.some(w=>Math.abs(w.omega)>.05));
   const interval=moving?0:prefs.quiet?85:32;
   if(now-lastRender>=interval){
@@ -501,7 +511,7 @@ function keyboard(e){
   if(e.altKey||modalOpen())return;
   if(e.code==='Escape'){
     e.preventDefault();
-    if(debug.visible){debug.toggle(false);refresh()}
+    if(debug?.visible){debug?.toggle(false);refresh()}
     else if(isFull)fullscreen();
     else if(race)online.confirm();
     else pause();
@@ -517,7 +527,7 @@ function keyboard(e){
     return;
   }
   if(e.repeat)return;
-  if(e.code==='F3'){e.preventDefault();debug.toggle();refresh()}
+  if(admin&&e.code==='F3'){e.preventDefault();debug?.toggle();refresh()}
   else if(e.code==='KeyA'&&!$('auto').disabled){setAuto(!auto);if(auto)arm(true)}
   else if(e.code==='KeyT'&&!race)toggleGuide();
   else if(e.code==='KeyH')help();
@@ -560,10 +570,24 @@ function bind(){
   native?.addEventListener('message',e=>{
     if(e.data==='full'||e.data==='normal')fullChanged(e.data==='full');
     if(e.data==='save'&&player.active){cancelFire();initialised=false;player.end().finally(()=>native.postMessage('saved'))}
-    if(player.active&&e.data==='debug'&&!modalOpen()){debug.toggle();refresh()}
+    if(admin&&player.active&&e.data==='debug'&&!modalOpen()){debug?.toggle();refresh()}
   });
 }
+async function installTools(){
+  const tools=$('help').parentElement;
+  if(player.info.role==='admin'){
+    const response=await player.api({action:'admin',op:'access'});
+    if(!response.diagnostics)throw Error('Admin access could not be verified. Sign in again.');
+    $('sheet').insertAdjacentHTML('beforebegin',response.diagnostics);
+    tools.insertAdjacentHTML('beforeend','<b></b><button id="debug" title="Open debug panel (F3)"><i data-icon="bug"></i>Debug<kbd>F3</kbd></button>');
+    admin=true;
+  }else{
+    tools.insertAdjacentHTML('beforeend','<b></b><button id="myRecords"><i data-icon="trophy"></i>My records</button>');
+    $('myRecords').onclick=records;
+  }
+}
 async function boot(){
+  await installTools();
   paintIcons();renderMachines();
   for(let i=0;i<SPIN_CAPACITY;i++)$('reserveRail').append(document.createElement('i'));
   const [art]=await Promise.all([loadArt(),document.fonts.load('800 110px Barlow'),
@@ -587,6 +611,8 @@ async function boot(){
       if(big)renderer.jackpot(a.kind==='EXJP');
       debug?.record(a.kind+'  +'+fmt(a.value));
     }});
+  if(admin){
+  const {DebugPanel}=await import('./debug.mjs');
   debug=new DebugPanel({returns:()=>soloReturn(current),sim:()=>sim,testing:()=>!!trial,online:()=>!!race,test:startTrial,restore:finishTrial,
     paused:()=>paused,pause,speed:()=>speed,setSpeed:n=>speed=n,give:n=>addBalls(n,true),notify,
     feature:face=>{
@@ -616,17 +642,24 @@ async function boot(){
   $('dgMiss').onclick=e=>{
     if(race)return;
     startTrial();const n=e.shiftKey?20:1;
-    pools.mark('M'.repeat(n));debug.record(n===1?'Test miss · +0.05 / +0.25':'20 misses · +1 / +5');
+    pools.mark('M'.repeat(n));debug?.record(n===1?'Test miss · +0.05 / +0.25':'20 misses · +1 / +5');
   };
   $('dgHit').onclick=()=>{
     if(race)return;
     startTrial();pools.mark(['RD','OV','WK','ABC'][sim.index]);
-    debug.record(['Test 777','Test V catch','Test JP slice','Test three colors'][sim.index]);
+    debug?.record(['Test 777','Test V catch','Test JP slice','Test three colors'][sim.index]);
   };
   $('trial').onclick=()=>finishTrial();
+  }
   online=new Online({prefs,savePrefs,index:()=>current,dragonBonus:()=>pools.rushPaused,modal,hide,enter:enterMatch,exit:exitMatch,event});
   boardAppearance(false);bind();initialised=true;refresh();
-  player.bind(snapshot,result=>{pools.applyReceipt(result);refresh()},block);
+  player.bind(snapshot,result=>{
+    if(result.adjustment){
+      account.wallet=Math.max(0,account.wallet+result.adjustment);
+      notify('Balance adjusted by admin · '+(result.adjustment>0?'+':'')+fmt(result.adjustment)+' balls',4000);
+    }
+    pools.applyReceipt(result);refresh();
+  },block);
   const hall=document.querySelector('.hallLink');
   if(hall)hall.onclick=async e=>{
     e.preventDefault();cancelFire();

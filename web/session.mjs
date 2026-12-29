@@ -52,6 +52,7 @@ async function pump(){
     const data=await post(packet||{action:'ping',run},!!packet&&JSON.stringify(packet).length<59000);
     if(!live||!handle(data))return;
     heartbeat=Date.now()+8200;
+    if(!packet&&data.sync)schedule();
     if(packet){
       if(data.ticket!==packet.ticket||data.revision!==revision+1){lock('stale');return}
       revision=data.revision;

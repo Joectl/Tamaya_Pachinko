@@ -8,6 +8,8 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <wincred.h>
+#include <wincrypt.h>
+#include <dpapi.h>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <shellapi.h>
@@ -46,7 +48,7 @@ bool fullscreen=false,ready=false,saving=false,smoke=false,exiting=false;
 int resultCode=0;
 WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
 wstring home=kOrigin;
-wstring dataDir;
+wstring dataDir,setupFile;
 wstring credentialName=L"Tamaya Pachinko / linked PC / ";
 HBRUSH background=nullptr;
 
@@ -166,6 +168,30 @@ void readGrant(){
   view->PostWebMessageAsString(reply.c_str());
   SecureZeroMemory(reply.data(),reply.size()*sizeof(wchar_t));
 }
+// Only the Windows user who installed the enrollment proof can unlock it.
+// It is unrelated to the account password and is ignored after registration.
+void readSetup(){
+  wstring reply=L"setup:";
+  reply.reserve(72);
+  HANDLE file=CreateFileW(setupFile.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+  if(file!=INVALID_HANDLE_VALUE){
+    BYTE sealed[4096]{};
+    DWORD used=0;
+    if(ReadFile(file,sealed,sizeof(sealed),&used,nullptr)&&used&&used<sizeof(sealed)){
+      DATA_BLOB in{used,sealed},out{};
+      if(CryptUnprotectData(&in,nullptr,nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&out)){
+        static constexpr wchar_t hex[]=L"0123456789abcdef";
+        if(out.cbData==32)for(DWORD i=0;i<out.cbData;i++){
+          reply+=hex[out.pbData[i]>>4];reply+=hex[out.pbData[i]&15];
+        }
+        SecureZeroMemory(out.pbData,out.cbData);LocalFree(out.pbData);
+      }
+    }
+    CloseHandle(file);
+  }
+  view->PostWebMessageAsString(reply.c_str());
+  SecureZeroMemory(reply.data(),reply.size()*sizeof(wchar_t));
+}
 void saveGrant(wstring token){
   if(smoke||!validGrant(token))return;
   CREDENTIALW c{};
@@ -205,6 +231,11 @@ HRESULT message(ICoreWebView2*,ICoreWebView2WebMessageReceivedEventArgs* args){
   const auto value=fromCom(raw);
   if(value==L"read-link"){readGrant();return S_OK;}
   if(!smoke){
+    if(value==L"read-setup"){readSetup();return S_OK;}
+    if(value==L"verify-key"){
+      ShellExecuteW(window,L"open",L"https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/verify",nullptr,nullptr,SW_SHOWNORMAL);
+      return S_OK;
+    }
     if(value==L"forget-link"){CredDeleteW(credentialName.c_str(),CRED_TYPE_GENERIC,0);return S_OK;}
     if(value.starts_with(L"remember:")){saveGrant(value.substr(9));return S_OK;}
   }
@@ -368,6 +399,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR,int){
     dataDir=wstring(here)+L"\\smoke-profile";
   }
   CreateDirectoryW(dataDir.c_str(),nullptr);
+  setupFile=dataDir+L"\\admin-setup.bin";
   credentialName+=std::to_wstring(seat);
   dataDir+=L"\\Browser";
   if(seat>1)dataDir+=L"-"+std::to_wstring(seat);

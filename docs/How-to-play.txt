@@ -1,4 +1,4 @@
-TAMAYA PACHINKO   •   Web and Windows x64   •   1.7.0
+TAMAYA PACHINKO   •   Web and Windows x64   •   1.8.1
 ===========================================
 
 Visit https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play
@@ -16,6 +16,16 @@ Choose Create account on the device with the progress you want to keep.
 Your username and password must each have 6–20 characters. Usernames
 ignore case. Passwords are case-sensitive. Remember them, as there is
 no email recovery. Sign in with those same details on your other device.
+
+Settings shows your role. Every new player has the user role.
+
+The reserved Admin69 account also requires a registered YubiKey. The
+first registration starts in Tamaya 1.8 on the original Windows profile.
+Sign in there, select Open verification page, enter the private code and
+register your YubiKey. Approve the manufacturer check and touch the key.
+Only enter codes from your own app. Each code lasts three minutes.
+On later web sign-ins, use the same YubiKey directly. Windows sign-ins
+use the code and the same key. Admin sessions last up to one hour.
 
 An account without an online save can import this device's existing
 online-hall tray and records. Choose Use this device’s progress to keep
@@ -211,7 +221,7 @@ to continue from your last online save.
 
 ONLINE DUEL
 -----------
-Use version 1.7.0 for the online hall. One player chooses a machine,
+Use version 1.8.1 for the online hall. One player chooses a machine,
 clicks Play online, enters a display name and selects Create room.
 Share the eight-character code with your opponent.
 They enter it in Play online and choose Join room, then Ready. The host
@@ -240,11 +250,26 @@ P                       Pause or resume solo play
 M                       Toggle sound and music
 F11 or Alt + Enter      Full screen or windowed
 H                       Machine guide and controls
-F3                      Debug panel
+F3                      Debug panel (admin only)
 Escape                  Close a panel, exit full screen or pause
 
-DEBUG
------
+ADMIN PANEL
+-----------
+Sign in as an administrator and open Settings > Admin panel. Search by
+username or page through Accounts. Select a name to see the ball balance,
+machine records, solo returns and up to 20 recent awards. Adjust balance
+changes the virtual ball tray. It does not count as a machine payout.
+
+Choose Jackpots to adjust the shared JP or EXJP. Each jackpot can be set
+to its reset value or higher. Use up to two decimal places. JP resets to
+1,000 and EXJP resets to 5,000. Changing one leaves the other untouched.
+
+Set total requires the displayed value to stay current. Add and Subtract
+apply to the live balance, including any new shots or prizes. Review and
+confirm your change. An active player receives it on their next sync.
+
+DEBUG (ADMIN ONLY)
+------------------
 Open Debug or press F3. Scroll the panel for all controls. Inspect FPS,
 the fixed 180 Hz physics simulation, pin contacts, catches, misses,
 bonus counts, hitboxes and trails. Pause and step one physics tick.

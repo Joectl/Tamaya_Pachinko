@@ -53,6 +53,12 @@
 #revealSecret{position:absolute;top:0;bottom:0;right:.15rem;padding:0 .85rem;font-size:.9rem;font-weight:650;color:#f9cd89}
 #entry .swap{display:flex;align-items:center;justify-content:center;font-size:.96rem;gap:.45em;flex-wrap:wrap}
 #entry .swap button{font-weight:700;text-decoration:none;padding:.25rem 0}
+#entry .pairCode,#entry #verifyCode{
+  font:650 clamp(1rem,1.55vw,1.35rem)/1.35 Consolas,monospace;text-align:center;letter-spacing:.035em;
+  color:#ffe1a1;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere;
+}
+#entry .pairCode{background:#160f11;border:1px solid #8e674e;border-radius:10px;padding:1rem .15rem}
+#entry #verifyCode{user-select:text;-webkit-user-select:text;text-transform:uppercase}
 #entryMessage:empty{display:none}
 #entryMessage{color:#ffaf9c;text-wrap:pretty}
 #entry input:focus{outline:none;border-color:#efc17e;box-shadow:0 0 0 2px #ffc56f30}

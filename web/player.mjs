@@ -1,4 +1,5 @@
 import {player,desktop,bridge} from './session.mjs';
+import {available,useKey} from './key-client.mjs';
 import {basePool} from './progressive.mjs';
 const $=id=>document.getElementById(id);
 const entry=$('entry'),options=$('entryOptions');
@@ -40,6 +41,73 @@ async function logout(){
   if(desktop){clearDevice();location.reload()}
   else location.replace('/login');
 }
+function setupProof(){
+  return new Promise(resolve=>{
+    const finish=value=>{
+      clearTimeout(timer);
+      bridge.removeEventListener('message',receive);
+      resolve(value);
+    };
+    function receive(ev){
+      if(typeof ev.data==='string'&&ev.data.startsWith('setup:'))finish(ev.data.slice(6));
+    }
+    const timer=setTimeout(()=>finish(''),3500);
+    bridge.addEventListener('message',receive);
+    bridge.postMessage('read-setup');
+  });
+}
+function securityPrompt(check){
+  const ctrl=new AbortController();
+  const cancel=button('cancelKey','Back to sign in','lightAction');
+  const expired=()=>signin(false,'Verification expired. Sign in again for a new prompt.');
+  if(desktop){
+    const enroll=check.kind==='enroll';
+    screen(enroll?'Register your YubiKey':'Verify with YubiKey',
+      (enroll?'Use the YubiKey you use for ChatGPT. ':'')+'Open the verification page and enter this code within three minutes. Keep this window open.',
+      '<code class="pairCode" id="pairCode"></code>'+button('openKey','Open verification page')+
+      '<p class="note">Keep the code private. Waiting for your key…</p>'+cancel);
+    $('pairCode').textContent=check.code.match(/.{4}/g).join(' ');
+    action('openKey',()=>bridge.postMessage('verify-key'));
+    const end=Date.now()+180000;
+    const poll=async()=>{
+      if(ctrl.signal.aborted)return;
+      if(Date.now()>=end){expired();return}
+      let res;
+      try{res=await player.api({action:'keyClaim',flow:check.flow})}catch{}
+      if(ctrl.signal.aborted)return;
+      if(res?.token){
+        // Admin access is held in memory only, never in Credential Manager.
+        player.setToken(res.token);
+        screen('Verified','Opening your saved game…');
+        try{await load(true)}catch{reconnect('offline')}
+      }else if(res?.error==='expiredKey'||res?.error==='key')expired();
+      else setTimeout(poll,2500);
+    };
+    setTimeout(poll,2500);
+  }else{
+    screen('Verify with YubiKey','Insert your registered YubiKey. Select Security key, then touch it when prompted.',
+      button('touchKey','Use YubiKey')+cancel);
+    if(!available()){
+      $('touchKey').disabled=true;
+      showError('Open Tamaya directly in a browser that supports security keys.');
+    }
+    action('touchKey',async()=>{
+      showError('');
+      let credential;
+      try{credential=await useKey(check.options,false,ctrl.signal)}
+      catch{if(!ctrl.signal.aborted)showError('Verification cancelled or unavailable. Check your key and try again.');return}
+      if(ctrl.signal.aborted)return;
+      $('cancelKey').disabled=true;
+      try{
+        const res=await player.api({action:'keyVerify',flow:check.flow,credential});
+        if(res.ok)await load(true);
+        else if(res.error==='expiredKey')expired();
+        else signin(false,'Could not verify this YubiKey. Sign in again with the registered key.');
+      }catch{reconnect('offline')}
+    });
+  }
+  $('cancelKey').onclick=()=>{ctrl.abort();signin()};
+}
 function signin(register=false,notice=''){
   if(desktop)clearDevice();
   screen(register?'Create account':'Sign in to play',
@@ -74,14 +142,20 @@ function signin(register=false,notice=''){
     if(register&&password!==$('repeatSecret').value){showError('The passwords do not match.');$('repeatSecret').focus();return}
     showError('');submit.disabled=true;$('swapLogin').disabled=true;
     try{
-      const result=await player.api({action:register?'register':'login',username,password});
+      const request={action:register?'register':'login',username,password};
+      let result=await player.api(request);
+      if(desktop&&!register&&username.toLowerCase()==='admin69'&&result.error==='setupRequired'){
+        const activation=await setupProof();
+        if(activation)result=await player.api({...request,activation});
+      }
       if(result.error){
-        const errors={taken:'This username is already taken.',credentials:'Incorrect username or password.',
+        const errors={setupRequired:'First register your YubiKey in Tamaya 1.8 on the original Windows profile.',taken:'This username is already taken.',credentials:'Incorrect username or password.',
           length:'Both fields must be 6–20 characters.',limited:'Too many attempts. Try again in two minutes.'};
         showError(errors[result.error]||'Could not connect. Please try again.');return;
       }
       pass.value='';
       if(register)$('repeatSecret').value='';
+      if(result.keyRequired){securityPrompt(result);return}
       if(desktop){
         if(!result.token)throw Error();
         player.setToken(result.token);bridge.postMessage('remember:'+result.token);

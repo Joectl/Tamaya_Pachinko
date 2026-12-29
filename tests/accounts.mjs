@@ -41,11 +41,18 @@ for(const n of [6,20]){
   assert.equal((await request({action:'login',...creds},user)).ok,true);
   assert.equal((await request({action:'logout'},user)).ok,true);
 }
-const register={action:'register',username:label,password:secret};
+const register={action:'register',username:label,password:secret,role:'admin'};
+assert.equal((await request({...register,username:'ADMIN69'})).error,'taken');
 assert.equal((await request(register)).ok,true);
 assert.equal((await request({...register,username:label.toUpperCase()})).error,'taken');
 const first=await request(info);
 assert.equal(first.player,label);
+assert.equal(first.role,'user');
+for(const op of ['access','list','details','edit','pots']){
+  const admin={action:'admin',op,role:'admin',username:'Admin69'};
+  assert.deepEqual(await request(admin),{error:'forbidden'});
+  assert.deepEqual(await request(admin,null),{error:'login'});
+}
 assert.equal(first.saved,false);
 const signIn={...register,action:'login'};
 assert.equal((await request({...signIn,password:'abcdef'},desk)).error,'credentials');
@@ -53,6 +60,7 @@ const {token}=await request({...signIn,username:label.toUpperCase()},desk);
 assert.equal(typeof token,'string');
 const app=data=>request({...data,device:token},desk);
 assert.equal((await app(info)).player,first.player);
+assert.deepEqual(await app({action:'admin',op:'access',role:'admin'}),{error:'forbidden'});
 const started=await request({action:'start',run,initial:fresh()});
 assert.equal(started.revision,0,started.error);
 const save=started.save;

@@ -1,4 +1,9 @@
 /build/
+/.wrangler/
+/pool-service/.openai/hosting.json
+.env*
+.dev.vars*
+admin-setup.bin
 /originals/sound/
 /pool-service/.wrangler/
 /pool-service/.sites-runtime/
