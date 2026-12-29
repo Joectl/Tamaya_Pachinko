@@ -1,0 +1,302 @@
+TAMAYA PACHINKO   •   Web and Windows x64   •   1.7.0
+===========================================
+
+Visit https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play
+or double-click TamayaPachinko.exe. The cabinets, fonts, sounds and music
+are inside the executable. Use the current Microsoft Edge WebView2
+Runtime on 64-bit Windows 10 or 11. The build is unsigned.
+
+All balls are virtual and free. There are no purchases or cash prizes.
+Your starting tray holds 1,000 balls. When the tray is empty and the
+last ball settles, choose Refill for 1,000 more.
+
+ACCOUNT AND SAVES
+-----------------
+Choose Create account on the device with the progress you want to keep.
+Your username and password must each have 6–20 characters. Usernames
+ignore case. Passwords are case-sensitive. Remember them, as there is
+no email recovery. Sign in with those same details on your other device.
+
+An account without an online save can import this device's existing
+online-hall tray and records. Choose Use this device’s progress to keep
+them or Start with 1,000 balls for a fresh save. Separate old trays
+are never added together. Finish any pending awards before upgrading.
+
+The online save includes the balance, four machines, power levels,
+queued spins, records and award history. Open Settings to see your
+username, save status, My records and Sign out. Wait for Saved online
+before moving to another device. Play here moves the active game and
+stops the previous session. A network connection is required.
+
+Balls now roll smoothly along ramps without a random kick toward
+the center. A pin, another ball or a moving wheel can still change
+their direction. Lucky Neko’s tulip arms open at a shallower angle.
+
+JP Chance opens with gold fans, amber lights and deep latch sounds.
+EXJP Chance uses blue and violet lights with a bright stereo sweep.
+Each machine has its own contact sounds. Use Settings to change the
+effects volume or choose Reduced effects for a quieter, still reveal.
+
+When the first two Crimson Dragon reels match, look for FINAL REEL.
+The lamps follow the reel as it slows. A metal latch sounds as it stops.
+The effect is the same on a win and a miss.
+
+FIRST GAME
+----------
+Choose a cabinet on the left. Tap Launch or Space for one ball, or hold
+to keep firing. Each shot costs one ball. Click Auto-launch or press A
+for continuous play. Moving to another app stops firing.
+
+Drag or scroll the power dial. Low power favors the left side. Raise
+power to reach the right. Adjust a few percent at a time and watch the
+balls strike the pins. Power is saved separately for each cabinet.
+
+GUIDED LAUNCH
+-------------
+In solo play press T, or open How to play > Strategy and choose
+Start guided launch. It uses the best tested power and timing for
+your current machine. Press T again to stop and return to your saved
+dial setting. Turning the dial yourself keeps Auto-launch running at
+your chosen power. Switching machines or leaving the game stops it.
+
+Guided launch uses ordinary shots. Its only inputs are the visible
+board, the power dial and the time of the next launch. It cannot see
+a future result or change any odds. Press A to toggle regular
+Auto-launch. In online duels both players control their own dial.
+
+Recommended settings
+--------------------
+    Crimson Dragon   Use steady Auto-launch at 7% during both
+                     regular play and rush.
+    Sakura Moon      Use steady Auto-launch at 0%, the lowest spring
+                     setting. This still sends a ball up the rail.
+    Koi Current      Aim at 30%. Wait for each ball to land before
+                     firing again.
+    Lucky Neko       Use steady Auto-launch at 33% and keep firing
+                     throughout the festival.
+
+The 98–100% target assumes guided solo play, standard effects and
+equal shot counts on all four machines. A single game can pay much
+more or much less. The Strategy tab shows the estimated return for
+your machine. See Balance.txt for the tests and the results by cabinet.
+
+CABINETS
+--------
+1   Crimson Dragon  •  Digital reels
+    Aim past the brass pin into START. Every catch pays 2 balls and
+    earns a spin, including during rush. Side pockets pay 3 balls.
+    All reels run from 0 to 9. A pair pays 4 balls. Triples other than
+    777 pay 33 and open the wide START gate for 10 seconds. This
+    includes 000. Another such triple resets the timer to 10 seconds.
+    Only 777 earns JP Chance, about once every 20 spins (5%). It pays
+    no extra balls and never starts or resets rush.
+
+    JP Chance and EXJP Chance pause the rush countdown. The gate
+    stays wide open. Keep firing to earn 2 balls per START catch
+    and save up to 10 spins. A catch with a full reserve still pays
+    7 balls in total. When the final result closes, the saved spins
+    and rush countdown resume. The 60-second duel clock keeps running.
+
+    Watch the paytable when the bonus reels appear. They spin
+    automatically. In JP Chance, 777 wins JP and 999 starts EXJP
+    Chance. For any other result, add the digits on the three reels.
+    For example, 284 pays 2 + 8 + 4 = 14 balls. A result of 000
+    pays zero.
+
+    In EXJP Chance, all three reels can show zero. Only 777 wins
+    EXJP. Every other stop from 000 to 999 pays its numeric value.
+    For example, 007 pays 7 balls and 999 pays 999 balls. A stop of
+    000 ends the round with zero balls and leaves both pots unchanged.
+
+2   Sakura Moon  •  Hanemono
+    OPEN pays 2 and opens the wings for 7 seconds. Guide another ball
+    into V to collect 18. Another OPEN refreshes the timer.
+    Catch V in time to earn a JP Chance with a winged ball drop.
+
+3   Koi Current  •  Prize wheel
+    Catch any SPIN pocket for 1 ball and a 1.8-second turn. The gold
+    pointer shows the result. Numbered slices pay 2, 3, 4, 5, 6, 8 or 25.
+    Only the gold JP Chance slice opens the jackpot wheel. It has
+    one of the ten equal slices and carries no separate ball prize.
+
+4   Lucky Neko  •  Classic tulips
+    Each catch opens the next color. Collect all three colors for 8
+    extra balls and a 10-second festival with every flower open.
+    During the festival each catch pays 5 balls.
+    Completing the set earns a JP Chance with the tulip lights.
+
+Switching machines puts the previous board on hold. Its balls, feature
+timers, saved spins and statistics resume when you return. All four
+machines use the same tray. Open Settings > My records to see
+cabinet totals and your personal return for each machine.
+
+SPIN RESERVE
+------------
+On Crimson Dragon and Koi Current, watch the ten lights under the ball
+tray. When START or SPIN earns a turn while the display is busy, one
+light comes on. The current spin is separate, so you can have one turn
+in progress and ten more waiting. Each reserved turn starts automatically.
+
+If all ten slots are full, a new qualifying catch pays 5 extra balls on
+top of its pocket prize. The screen shows the combined amount, +7 on
+Crimson Dragon and +6 on Koi Current. The same limit applies in rush.
+Reserved spins continue with the gate open. During a solo JP or EXJP draw,
+the regular reels or wheel wait while new balls keep moving. Each board
+keeps its own reserve when you switch machines or close the game.
+
+JP AND EXJP
+-----------
+The game joins the public Online hall automatically. Its two pots are
+shared across all four cabinets, solo play and duels. They persist when
+everyone disconnects. Watch the live display at
+https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site
+
+Each ball that misses every prize pocket adds 0.05 to JP and 0.25 to
+EXJP. A catch pays its pocket prize. Earn a JP Chance through the
+selected cabinet's rules above. Both draws use that cabinet's display.
+
+Below the bonus, “Rush paused” shows your saved time. Sakura Moon
+and Lucky Neko keep counting down their wing or festival timers.
+
+The usual spin takes 4.5 to 5 seconds for JP Chance and 5.5 to 6 seconds
+for EXJP Chance. When the first two Crimson Dragon reels match, the
+regular spin takes 4.75 seconds, JP Chance takes 8.4 seconds and EXJP
+Chance takes 10.2 seconds. These times exclude the rules card and final
+award display. An upgrade plays both stages automatically.
+If your tray runs out during a reveal, Auto-launch waits until the
+prize appears before using any of those balls. You can still stop it.
+In a duel the presentation is shorter. With reduced effects enabled,
+a brief still display replaces the spinning animation.
+
+The first two percentages apply when JP Chance begins. The last is
+the chance to win EXJP after reaching EXJP Chance.
+
+  Machine                  Win JP      Enter EXJP Chance       Win EXJP
+  Crimson Dragon            1.95%                  7.25%         10.80%
+  Sakura Moon               0.34%                 10.69%          1.27%
+  Koi Current               0.74%                 19.90%          1.49%
+  Lucky Neko                0.35%                  7.55%          1.87%
+
+On Crimson Dragon, 90.8% of JP Chance spins pay the sum of three digits
+from 0 to 9. In EXJP Chance, 89.2% pay the three-digit number shown,
+from 000 to 999 excluding 777. The chance of winning EXJP from a
+JP Chance is 7.25% x 10.8% = 0.783%.
+
+On regular spins, three out of four pairs match on the first two
+reels. All pairs pay 4. Results with three different digits pay zero.
+Among ordinary bonus results, about 20.37% in JP Chance and 19.02%
+in EXJP Chance match on the first two reels only. Both rounds favor
+77 with a different final digit. JP Chance also favors 99 with a
+different final digit. All legal stops remain possible. A result of
+776 pays 7 + 7 + 6 = 20 balls in JP Chance and 776 balls in EXJP Chance.
+
+On the other three machines, ordinary JP Chance results pay 3, 5 or 8
+balls. Ordinary EXJP Chance results pay 25, 40 or 60 balls. Each set
+has three equally likely prizes. The odds differ because some machines
+trigger more draws per shot. They are fixed throughout play and do
+not depend on your winnings or losses. See Balance.txt for the measured
+returns with each recommended strategy.
+
+The server draws the result automatically. Each pot keeps its fractions
+until a win. After 23 misses, for example, the starting pots reach
+1,001.15 and 5,005.75. An EXJP win pays 5,005 balls, resets EXJP to
+5,000.00 and leaves JP at 1,001.15. A JP win resets only JP to 1,000.00.
+Small and medium awards leave both pots intact. The EXJP draw follows
+the upgrade automatically.
+
+Click the JP / EXJP meters for connection status, rules and your recent
+awards. A green light means connected. Give other seats a few seconds to
+refresh. If the connection drops, reconnect and return to Tamaya
+to continue from your last online save.
+
+ONLINE DUEL
+-----------
+Use version 1.7.0 for the online hall. One player chooses a machine,
+clicks Play online, enters a display name and selects Create room.
+Share the eight-character code with your opponent.
+They enter it in Play online and choose Join room, then Ready. The host
+chooses Start duel. The host's cabinet applies to both players.
+
+You each have up to 120 shots and 60 seconds. The cabinet launch rate
+limits how quickly you can use your shots. After the countdown ends, the
+last balls and all reserved spins are resolved. The higher machine payout wins.
+Both devices replay the launches and Dragon bonus pauses to verify
+the scores. The match clock keeps running during a bonus.
+
+Shots in a duel are free. Each player's catches and misses count toward
+their selected hall's jackpots. Chance awards go to the solo tray of the
+player who earned them and do not change the duel score. Select Rematch
+for another round.
+
+CONTROLS
+--------
+Space                   Tap or hold to launch
+A                       Toggle automatic launch
+T                       Start or stop guided launch in solo play
+Left / Right arrows     Change power by 1%
+Shift + arrow           Change power by 5%
+1 / 2 / 3 / 4           Switch cabinets in solo play
+P                       Pause or resume solo play
+M                       Toggle sound and music
+F11 or Alt + Enter      Full screen or windowed
+H                       Machine guide and controls
+F3                      Debug panel
+Escape                  Close a panel, exit full screen or pause
+
+DEBUG
+-----
+Open Debug or press F3. Scroll the panel for all controls. Inspect FPS,
+the fixed 180 Hz physics simulation, pin contacts, catches, misses,
+bonus counts, hitboxes and trails. Pause and step one physics tick.
+
+Changing physics, giving balls, dropping a ball, forcing a feature or
+using any jackpot test starts a temporary session. Use Add miss to grow
+both test pots. Hold Shift while clicking it for 20 misses. Use Test 777,
+Test V catch, Test JP slice or Test 3 colors for the current draw.
+Force 777 and Force JP slice show the regular spin that earns the draw.
+Force JP and Force EXJP show the win sequence and independent reset.
+To check the Dragon clock, choose Rush 888 and wait for the gate to
+open. Choose Test 999 → 778, then Catch START during each draw. The
+timer stays paused. Each catch adds 2 balls and saves a turn until
+the result closes. F3 shows the rush time to three decimal places
+and marks the hold as “Bonus pause”.
+Regular 776 shows a 4-ball pair. JP 776 pays
+20 in a bonus draw. Test sum shows 284 paying 14. Test 999 → 405 shows
+an upgrade and 405 balls. Test 007 and EXJP 000 show leading zeros.
+JP 000 is a zero total. Test 999 → 778 pays 778 balls in EXJP Chance.
+The history lists the exact bonus stops. Base return covers regular
+cabinet prizes.
+Solo return includes both jackpot stages, counts paid solo launches
+since version 1.3, and excludes test prizes, duels and refills. It
+can vary widely, especially when a jackpot lands early. See the
+jackpot history for individual bonus awards.
+
+On Dragon or Koi, pause in the debug panel and click +1 spin twice.
+The first spin is active and the second lights the first reserve slot.
+Click Fill reserve to see 10 / 10. Resume to watch the lights count down.
+F3 hides the panel. Click Debug session · Exit above the board, or
+Exit test session in the panel, to return to your real save.
+
+Test balls and payouts stay out of the public pots and your regular
+tray. Debug controls that change play are disabled in online duels.
+
+SETTINGS AND PRIVACY
+--------------------
+Settings lets you adjust music and sound effects, reduce visual effects
+or switch off High detail. About includes third-party license notices.
+
+The online service stores your username, a salted password verifier,
+game progress and session data. The public board shows only jackpot
+totals, aggregate counts and the most recent jackpot amount.
+Invited duels use PeerJS and WebRTC. Opponents exchange their display
+names, network connection details and launch inputs. Play with people
+you trust. Restricted networks can block direct duels.
+
+Your login lasts up to seven days. Use Settings > Sign out before
+leaving a shared device. Windows keeps the session in Credential
+Manager, and the browser uses a session cookie. Sound and graphics
+settings stay on the device.
+
+If the runtime is missing, get the Evergreen WebView2 Runtime from
+https://developer.microsoft.com/microsoft-edge/webview2/
+

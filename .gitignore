@@ -1,0 +1,11 @@
+/build/
+/originals/sound/
+/pool-service/.wrangler/
+/pool-service/.sites-runtime/
+/pool-service/dist/
+/pool-service/node_modules/
+*.sqlite
+*.sqlite-*
+*.pyc
+__pycache__/
+*.tsbuildinfo

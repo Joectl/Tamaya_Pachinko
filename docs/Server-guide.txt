@@ -1,0 +1,48 @@
+TAMAYA PACHINKO  •  Optional private hall  •  1.7
+=================================================
+
+The website and Windows game use one online hall by default.
+You do not need this package to play or share progress between them.
+
+This optional private server runs a separate browser game. It has
+its own accounts, records, JP and EXJP. Create a separate account
+and use a different password for a private hall. The Windows game
+connects to the official hall only.
+
+1. Extract the whole TamayaServer-Windows.zip to a writable folder.
+2. Run Start-Server.cmd and keep the console open.
+3. Open http://127.0.0.1:8787/ to sign in or create a private account.
+4. Open http://127.0.0.1:8787/hall for the public display.
+5. Press Ctrl+C to stop the server. Restart from the same folder
+   to resume with the same database.
+
+Names and passwords must each be 6–20 characters. Usernames ignore
+case. Sessions last up to seven days. Sign out in Settings. A previous
+anonymous installation retains the hall totals in tamaya.sqlite. A
+player with a previous local save can import it into a new account.
+
+The default listener is loopback only. The private web client
+requires loopback or HTTPS. For a remote group, put the listener
+behind a trusted HTTPS reverse proxy. Forward the entire site,
+including /api/player. Disable response caching for /api/ and
+preserve the Origin and Set-Cookie headers. Run, for example,
+
+    .\Start-Server.cmd --origin https://pachinko.example.org
+
+Replace the example domain with your own HTTPS origin. Restrict
+access to your own group. Keep the HTTP listener off the public
+internet. Do not log passwords, bodies or session cookies.
+
+The server stores account verifiers, session hashes, cabinet saves,
+jackpot results and totals in SQLite. Use --data "D:\Tamaya\hall.sqlite"
+to specify a different location. Create the parent folder first.
+Stop the server before taking backups. Keep matching SQLite -wal
+and -shm files together with the database.
+
+This casual game trusts client physics and reports. The server
+settles the jackpot draw and saves the corresponding receipt with
+the player's balance. The public board shows aggregate numbers.
+All balls and prizes are virtual. Duel connections use PeerJS.
+
+A Node.js 24.20 or newer installation can run the source directly
+with node server/start.mjs. The Windows server ZIP includes Node.

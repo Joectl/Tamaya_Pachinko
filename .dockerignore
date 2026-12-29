@@ -1,0 +1,15 @@
+*
+!web
+!web/**
+!server
+!server/*.mjs
+!server/Dockerfile
+!pool-service
+!pool-service/lib
+!pool-service/lib/progressive.mjs
+!pool-service/lib/service.mjs
+!pool-service/drizzle
+!pool-service/drizzle/*.sql
+!pool-service/public
+!pool-service/public/hall*
+!pool-service/public/favicon.svg

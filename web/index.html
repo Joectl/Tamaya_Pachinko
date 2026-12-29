@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b10">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Tamaya • Pachinko</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="pots.css">
+<link rel="stylesheet" href="reserve.css">
+<link rel="preload" as="font" type="font/woff2" href="vendor/barlow-800.woff2" crossorigin>
+<link rel="preload" as="image" href="art/dragon.webp">
+<link rel="preload" as="image" href="art/banners.webp">
+<link rel="preload" as="image" href="art/parlor.webp">
+</head>
+<body>
+<div id="roomLight"></div>
+<section id="entry" hidden aria-labelledby="entryTitle">
+  <div class="entrance">
+    <div class="crest"><img src="mark.svg" alt=""><div>Tamaya<small>Pachinko</small></div></div>
+    <div class="signPanel">
+      <div class="entryRule"><i></i></div>
+      <h1 id="entryTitle"></h1>
+      <p id="entryDetail"></p>
+      <div id="entryOptions"></div>
+      <div id="entryMessage" role="status"></div>
+    </div>
+    <div class="doorFoot"><span>Virtual balls only</span><a id="entryHall" href="/hall">Live jackpots</a></div>
+  </div>
+</section>
+<main id="game" hidden inert aria-label="Tamaya Pachinko">
+  <section id="left" class="wing">
+    <header class="brand" aria-label="Tamaya Pachinko">
+      <img src="mark.svg" draggable="false" alt="">
+      <div><h1>Tamaya</h1><span>Pachinko</span></div>
+    </header>
+    <button id="pots" title="Jackpot rules, status and award history" aria-label="Shared jackpots">
+      <span class="prizes">
+        <span class="tier tierJP"><span><em>JP</em></span><strong id="jp">1,000<small>.00</small></strong></span>
+        <span class="tier tierEX"><span><em>EXJP</em></span><strong id="exjp">5,000<small>.00</small></strong></span>
+      </span>
+      <span class="chances"><span><b id="poolLight"></b><span id="poolMode">JP Chance</span></span><span id="tickets">777</span></span>
+    </button>
+    <div id="soloMenu">
+      <h2 class="ruled">Machines</h2>
+      <nav id="machines" aria-label="Choose a machine"></nav>
+    </div>
+    <div id="matchboard" hidden>
+      <div class="versusLabel"><i data-icon="online"></i> Online duel</div>
+      <div id="clock">1:00</div>
+      <p id="stageLabel">Get ready</p>
+      <div id="rivals"></div>
+      <div id="matchMachine"></div>
+      <p class="fine" id="matchGoal"></p>
+    </div>
+    <div class="lower">
+      <button id="online" class="onlinePlate"><i data-icon="online"></i><span>Play online</span></button>
+      <div class="tools">
+        <button id="help" title="How to play (H)"><i data-icon="book"></i>How to play</button>
+        <b></b>
+        <button id="debug" title="Open debug panel (F3)"><i data-icon="bug"></i>Debug<kbd>F3</kbd></button>
+      </div>
+    </div>
+  </section>
+  <section id="centre" aria-label="Pachinko machine">
+    <div class="frame" id="frame">
+      <div id="playfield">
+        <canvas aria-hidden="true"></canvas>
+        <canvas role="img" id="live" aria-label="Pachinko playfield"></canvas>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <canvas id="chanceLights" width="1080" height="1080" aria-hidden="true" hidden></canvas>
+      <button id="trial" title="Exit debug session and restore saved play" hidden>Debug session · Exit</button>
+      <div id="countdown" class="countdown" hidden></div>
+      <div id="status" aria-live="polite" hidden></div>
+      <div id="featureTimer" hidden><span id="featureLabel"></span><b id="featureSeconds"></b></div>
+      <div id="award" hidden>
+        <canvas id="chanceArt" width="1260" height="720" aria-hidden="true"></canvas>
+        <div id="dragonKey" hidden>
+          <div class="keyRow goldKey">
+            <div class="keyReels" aria-label="777"><b>7</b><b>7</b><b>7</b></div>
+            <i aria-hidden="true"></i><strong id="dragonTarget">Win JP</strong><em id="dragonRate"></em>
+          </div>
+          <div class="keyRow violetKey">
+            <div class="keyReels" aria-label="999"><b>9</b><b>9</b><b>9</b></div>
+            <i aria-hidden="true"></i><strong>Enter EXJP Chance</strong><em id="advanceRate"></em>
+          </div>
+          <div class="keyRow otherKey">
+            <b>All others</b><i aria-hidden="true"></i><strong id="otherRule">Add the digits</strong><em id="otherRate"></em>
+          </div>
+        </div>
+        <span id="awardText" aria-live="polite"></span>
+      </div>
+      <div id="pauseShade" hidden><button id="resume" class="action"><i data-icon="play"></i>Resume</button></div>
+      <div id="empty" hidden>
+        <h3>Tray empty</h3>
+        <button id="refill" class="action">Refill 1,000 balls</button>
+      </div>
+    </div>
+  </section>
+  <section id="right" class="wing" aria-label="Controls">
+    <div class="utility">
+      <button id="pause" aria-label="Pause" title="Pause (P)"><i data-icon="pause"></i></button>
+      <button id="mute" aria-label="Mute" title="Mute (M)"><i data-icon="sound"></i></button>
+      <button id="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
+      <button id="fullscreen" aria-label="Full screen" title="Full screen (F11)"><i data-icon="full"></i></button>
+    </div>
+    <div id="tray">
+      <h2 class="ruled">Ball tray</h2>
+      <div class="balance" aria-label="Balls available">
+        <canvas id="stack" width="222" height="178" aria-hidden="true"></canvas>
+        <span id="credit">1,000</span>
+        <span id="delta"></span>
+      </div>
+      <div class="readouts">
+        <div><span id="wonLabel">Balls won</span><strong id="won">0</strong></div>
+        <div><span id="jackLabel">Bonuses</span><strong id="jackpots">0</strong></div>
+      </div>
+    </div>
+    <div id="reserve" role="meter" aria-label="Extra spins waiting" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" title="Ten extra spins can wait here. The current spin is separate.">
+      <div id="reserveCaption"><span>Spin reserve</span><b id="reserveCount">0 / 10</b></div>
+      <div id="reserveRail" aria-hidden="true"></div>
+    </div>
+    <div class="powerWrap">
+      <div id="knob" role="slider" tabindex="0" aria-label="Launch power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" title="Drag or scroll to change power. Use ← and → for fine control.">
+        <canvas id="dial" width="680" height="680"></canvas>
+        <div class="dialReading"><div><span id="powerValue">60</span><em>%</em></div><label>Power</label></div>
+      </div>
+      <button id="minus" class="adj" aria-label="Reduce launch power" title="Less power (←)"><i data-icon="minus"></i></button>
+      <button id="plus" class="adj" aria-label="Increase launch power" title="More power (→)"><i data-icon="plus"></i></button>
+    </div>
+    <div class="firebox">
+      <button class="trigger" id="launch" title="Press for a single shot, or hold to keep firing (Space)">
+        <span class="ignite"><span class="launchFace"><span>Launch</span><span class="hotkey">Hold <kbd>Space</kbd></span></span></span>
+      </button>
+      <button id="auto" role="switch" aria-checked="false" title="Auto-launch (A) · Guided launch (T) in solo play"><span>Auto-launch</span><span class="switch"></span></button>
+    </div>
+  </section>
+</main>
+<aside id="diagnostics" aria-label="Debug panel" hidden>
+  <div class="dg-header"><span><i data-icon="bug"></i>Debug panel</span><button class="round" id="closeDebug" aria-label="Close debug panel"><i data-icon="close"></i></button></div>
+  <div id="dgRushClock" hidden><span>Rush timer</span><b id="dgRushState">Ready</b><output class="mono" id="dgRushTime">0.000 s</output></div>
+  <div class="dg-scroll">
+    <div class="mono" id="perf"></div>
+    <canvas id="graph" width="528" height="70" aria-label="Frame rate history"></canvas>
+    <div class="metrics" id="metrics"></div>
+    <div id="dgMeters" class="mono"><span>JP <b id="dgJValue">1,000.00</b></span><span>EXJP <b id="dgEValue">5,000.00</b></span><b id="dgCharges">×0</b></div>
+    <div class="row"><button id="dgPause">Pause</button><button id="dgStep">Step 1 tick</button></div>
+    <div class="row"><button id="wire" aria-pressed="false">Hitboxes</button><button id="paths" aria-pressed="false">Trails</button></div>
+    <div id="mutable">
+      <div class="groupTitle">Simulation</div>
+      <label class="range">Speed<output id="speedText">1.00×</output><input aria-label="Simulation speed" id="speed" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+      <label class="range">Gravity<output id="gravityText">1.00×</output><input aria-label="Gravity" id="gravity" type="range" min="0.25" max="2" step="0.05" value="1"></label>
+      <label class="range">Bounce<output id="bounceText">1.00×</output><input aria-label="Bounce" id="bounce" type="range" min="0.4" max="1.5" step="0.05" value="1"></label>
+      <div class="row"><button id="dgDrop" aria-pressed="false">Click to drop</button><button id="dgGive">+100 balls</button></div>
+      <div class="row"><button id="dgBonus">Force bonus</button><button id="dgClear">Clear field</button></div>
+      <div id="dgSpins" class="row"><button id="dgExtra">+1 spin</button><button id="dgFill">Fill reserve</button></div>
+      <div class="groupTitle">Test jackpots</div>
+      <div class="row"><button id="dgMiss" title="Shift + click adds 20 missed balls">Add miss</button><button id="dgHit">Test match</button></div>
+      <div class="row"><button id="dgChance">JP Chance</button><button id="dgExChance">EXJP Chance</button></div>
+      <div class="row"><button id="dgJP">Force JP</button><button id="dgEXJP">Force EXJP</button></div>
+      <div id="dgReels">
+        <div class="row"><button id="dgRegular" title="Watch a regular pair pay 4 balls">Regular 776</button><button id="dgRush" title="Spin 888 for 33 balls and 10 seconds of rush">Rush 888</button></div>
+        <div class="row"><button id="dgStart" title="Catch START for 2 balls and a spin, even during rush">Catch START</button><button id="dgZeroJP" title="Show 0 + 0 + 0 paying zero balls in JP Chance">JP 000</button></div>
+        <div class="row"><button id="dgSum" title="Show 2 + 8 + 4 on the JP Chance reels">Test sum · 284</button><button id="dgNumber" title="Show 999 followed by 405 on the EXJP reels">Test 999 → 405</button></div>
+        <div class="row"><button id="dgNear" title="Test a third-reel miss paying 20 balls in JP Chance">JP 776</button><button id="dgNearEx" title="Test a third-reel miss paying 778 balls in EXJP Chance">Test 999 → 778</button></div>
+        <div class="row"><button id="dgSeven" title="Show 007 paying 7 balls in EXJP Chance">Test 007</button><button id="dgZero" title="Show 000 paying zero balls in EXJP Chance">EXJP 000</button></div>
+      </div>
+      <button id="dgRestore">Reset simulation</button>
+      <p class="fine" id="dgNotice">Changing the simulation starts a separate test session. Your regular game stays saved.</p>
+    </div>
+    <div id="observer" hidden>Read-only during online duels</div>
+    <div class="groupTitle">Recent events</div>
+    <div id="events" class="mono"></div>
+  </div>
+</aside>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="paper">
+    <button id="dismiss" aria-label="Close" class="round"><i data-icon="close"></i></button>
+    <div id="kicker"></div><h2 id="sheetTitle"></h2>
+    <div id="content"></div>
+  </div>
+</dialog>
+<div id="boot"><img src="mark.svg" alt=""><strong>Tamaya</strong><span>Pachinko</span><div></div><p id="bootMsg"></p></div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script type="module" src="player.mjs"></script>
+</body>
+</html>
+
