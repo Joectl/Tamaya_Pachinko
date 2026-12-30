@@ -1,4 +1,4 @@
-TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.2
+TAMAYA PACHINKO   •   Web and Windows x64   •   1.9.3
 ===========================================
 
 Visit https://tamaya-pachinko-jackpots.pithypassionflower8.chatgpt.site/play
@@ -222,7 +222,7 @@ to continue from your last online save.
 ONLINE MATCH
 ------------
 Rooms support 2 to 8 players, including the owner. Everyone needs Tamaya
-1.9.2 on Windows or the web. Reload the web game if it was already open.
+1.9.3 on Windows or the web. Reload the web game if it was already open.
 
 To join, open Online match and choose a display name. The Public rooms
 list shows each host, cabinet, player count, tray size and timer. Select
@@ -271,6 +271,19 @@ Back to lobby. New players cannot join a round in progress. A guest who
 leaves during play drops out of the standings. The round continues while
 the owner and at least one guest remain. If the owner leaves, the room
 closes for everyone.
+
+MY MATCH RECORDS
+----------------
+Open My records and select Online matches, or use My match records in
+the Online match menu. Your web and Windows games share the same records.
+Each machine shows matches played, wins, win rate and highest score.
+The All machines row combines every round and shows your best score.
+
+Records begin with 1.9.3. Each completed round and rematch counts once.
+Only finishing alone in first place counts as a win. Your win rate is
+wins divided by completed matches, including ties. Scores include both
+chance stages. A dash means you have not finished a match yet.
+Canceled rounds and players who left before the finish are excluded.
 
 CONTROLS
 --------

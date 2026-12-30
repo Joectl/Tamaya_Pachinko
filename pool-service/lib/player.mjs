@@ -1,4 +1,4 @@
-import {handleRooms,validRoomKey,scoreTag,recordDraws} from './rooms.mjs';
+import {handleRooms,validRoomKey,scoreTag,recordDraws,matchRecords} from './rooms.mjs';
 import {basePool,settle,ballCount,validAward,validProgress,validStream} from './progressive.mjs';
 
 const key=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
@@ -164,7 +164,7 @@ export async function handlePlayer(db,m,auth){
         first,first,session,platform,now,id,first?1:0,session,now-timeout,m.takeover===true?1:0,hash,now)
     ]);
     const p=claimed.results[0];
-    return p?{save:JSON.parse(p.state),revision:p.revision,scoreTag:await scoreTag(session)}:{error:'occupied'};
+    return p?{save:JSON.parse(p.state),revision:p.revision,scoreTag:await scoreTag(session),matchRecords:await matchRecords(db,id)}:{error:'occupied'};
   }
   if(m.action==='ping'){
     const p=await row(db,'UPDATE players SET seen=? WHERE id=? AND active=? RETURNING edited_balance IS NOT NULL AS sync',now,id,session).first();

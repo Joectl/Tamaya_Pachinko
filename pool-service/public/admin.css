@@ -29,11 +29,11 @@
 .adMetrics strong{display:block;font:700 22px/1.25 var(--tall);overflow-wrap:anywhere}
 #hallAdmin .groupTitle{margin:12px 0 0;color:var(--gold)}
 .adTable{overflow:auto;border-radius:8px;border:1px solid #ebbc7d29}
-#adDetails table{border-collapse:collapse;width:100%;text-align:right;font-size:13px;white-space:nowrap}
-#adDetails :is(td,th){padding:11px 8px;border-bottom:1px solid #f4d39917}
-#adDetails th:first-child{text-align:left}
-#adDetails thead{background:#0a080f8c;color:#d8c7bd}
-#adDetails td:last-child{font-weight:700;color:#f4d298}
+#adDetails .adTable table{border-collapse:collapse;width:100%;text-align:right;font-size:13px;white-space:nowrap}
+#adDetails .adTable :is(td,th){padding:11px 8px;border-bottom:1px solid #f4d39917}
+#adDetails .adTable th:first-child{text-align:left}
+#adDetails .adTable thead{background:#0a080f8c;color:#d8c7bd}
+#adDetails .adTable td:last-child{font-weight:700;color:#f4d298}
 .adHistory{list-style:none;margin:0;padding:0}
 #hallAdmin .adHistory li{border-bottom:1px solid #f4d39921;padding:11px 0;font-size:14px}
 .adPots{grid-template-columns:1fr 1fr;gap:16px}

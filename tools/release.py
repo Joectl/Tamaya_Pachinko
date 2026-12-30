@@ -6,7 +6,7 @@ import hashlib, shutil, subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT.parent / 'output' / 'Pachinko'
 import sys
-if '--versioned' in sys.argv: OUT = OUT / '1.9.2'
+if '--versioned' in sys.argv: OUT = OUT / '1.9.3'
 BUILD = ROOT / 'build'
 CHECKS = BUILD / 'checks'
 WORKER = ROOT / 'pool-service'

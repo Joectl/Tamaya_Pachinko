@@ -1,3 +1,4 @@
+import {matchTable} from './records.mjs';
 import {player} from './session.mjs';
 import {MACHINES} from './machines.mjs';
 import {JP_BASE,EXJP_BASE,potText} from './progressive.mjs';
@@ -95,7 +96,8 @@ export function openAdmin({modal,settings,updated}){
     $('adDetails').innerHTML='<div class="adSummary"><div>'+info(p)+'<small>Last active · '+text(date(p.seen))+'</small></div>'+
       '<div class="adAmount">'+fmt(p.balance)+'<small>balls</small></div>'+btn('adChange','Adjust balance','action')+'</div>'+
       '<div class="adMetrics">'+metric('JP wins',result.jpWins)+metric('EXJP wins',result.exWins)+metric('Chances',result.chances)+metric('Award balls',result.earned)+metric('Match points',result.matchPoints??0)+'</div>'+
-      section('Machine records')+'<div class="adTable" tabindex="0"><table><thead><tr><th>Machine</th><th>Shots</th><th>Catches</th><th>Bonuses</th><th>Regular</th><th>Awards</th><th>Return</th></tr></thead><tbody>'+
+      section('Online match records')+matchTable(result.matchRecords)+
+      section('Solo machine records')+'<div class="adTable" tabindex="0"><table><thead><tr><th>Machine</th><th>Shots</th><th>Catches</th><th>Bonuses</th><th>Regular</th><th>Awards</th><th>Return</th></tr></thead><tbody>'+
       rows+'</tbody></table></div><p class="fine">Regular shows lifetime machine payouts. Awards and return cover tracked solo play. Adjustments and free refills are excluded.</p>'+
       section('Recent awards')+(historyRows?'<ul class="adHistory">'+historyRows+'</ul>':'<p class="fine">No awards yet.</p>');
     click('adChange',()=>edit(id,p.username,p.balance));

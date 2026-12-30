@@ -53,7 +53,10 @@ test('account search, pagination, unplayed accounts and record projections',asyn
   initial.cabinets[0].sensitive='neverExpose';
   const start=await play('start',{initial});
   assert.equal(start.save.wallet,250);
+  db.prepare('INSERT INTO match_results VALUES(?,?,?,?,?,?,?,?)').bind(id,'r','1',1,2,5100,1,null).run();
+  db.prepare('INSERT INTO match_results VALUES(?,?,?,?,?,?,?,?)').bind(id,'r','2',1,2,9900,0,'pending').run();
   const info=await request('details',{id});
+  assert.deepEqual(info.matchRecords[2],{played:1,wins:1,highest:5100});
   assert.equal(info.machines[0].shots,15);assert.equal(info.machines.length,4);
   assert.doesNotMatch(JSON.stringify([first,next,info]),/privateHash|privateSalt|neverExpose|credential|ticket|password|verifier|device|active|link/);
   db.close();

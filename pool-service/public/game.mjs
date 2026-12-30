@@ -6,6 +6,7 @@ import { loadArt,Renderer } from './renderer.mjs';
 import { dialControl,tray } from './controls.mjs';
 import { paintIcons,icon } from './icons.mjs';
 import { AudioRig } from './audio.mjs';
+import { matchTable,recordFinish } from './records.mjs';
 import { Online } from './online.mjs';
 import { clockText } from './race.mjs';
 import { Pools } from './pools.mjs';
@@ -343,21 +344,30 @@ function soloReturn(i){
   const total=r.regular+Math.max(0,r.chances-pools.hiddenSolo(i));
   return {shots:r.shots,total,rate:r.shots?percent.format(total/r.shots):'—'};
 }
-function records(){
+function records(){recordPage(true)}
+function recordPage(matches,back=null){
+  const tabs='<div class="tabbar recordTabs"><button id="matchStats" aria-pressed="'+matches+'">Online matches</button>'+
+    '<button id="soloStats" aria-pressed="'+!matches+'">Solo play</button></div>';
+  modal('Account history','My records',tabs+(matches?matchTable(player.matchRecords):soloRecords())+
+    '<button class="secondary" id="back">'+(back?'Back to online match':'Back to settings')+'</button>',back);
+  $('matchStats').onclick=()=>recordPage(true,back);
+  $('soloStats').onclick=()=>recordPage(false,back);
+  $('back').onclick=back||settings;
+}
+function soloRecords(){
   const a=pools.revealed(pools.account);
   const html=account.cabinets.map((s,i)=>'<div class="guest"><span>'+MACHINES[i].name+'<br><small class="fine">'+quantity(s.shots,'shot')+' · '+quantity(s.hits,'catch','catches')+' · '+quantity(s.jackpots,'bonus','bonuses')+'</small></span><b>+'+fmt(s.prizes)+'</b></div>').join('');
   const returns=MACHINES.map((m,i)=>{
     const r=soloReturn(i);
     return '<div class="guest measured"><span>'+m.name+'<br><small class="fine">'+quantity(r.shots,'shot')+' · '+quantity(r.total,'ball')+' returned</small></span><b>'+r.rate+'</b></div>';
   }).join('');
-  modal('Solo play','My records','<div class="groupTitle">Solo return since 1.3</div>'+returns+
+  return '<div class="groupTitle">Solo return since 1.3</div>'+returns+
     '<p class="fine">Includes regular prizes and solo jackpot draws. Free refills, debug play and matches are excluded. Results can swing sharply after a jackpot.</p>'+
     '<div class="groupTitle">Lifetime machine totals</div>'+html+'<p>JP wins <strong>'+a.jpWins+'</strong> &nbsp; EXJP wins <strong>'+a.exWins+'</strong></p>'+
-    '<p class="fine">Machine totals count regular payouts. JP and EXJP chance awards are tracked separately, with '+fmt(a.earned)+' balls earned and '+fmt(a.matchPoints||0)+' match points.</p>'+
-    '<button class="secondary" id="back">Back to settings</button>');$('back').onclick=settings;
+    '<p class="fine">Machine totals count regular payouts. JP and EXJP chance awards are tracked separately, with '+fmt(a.earned)+' balls earned and '+fmt(a.matchPoints||0)+' match points.</p>';
 }
 function about(){
-  modal('Version 1.9.2','Tamaya Pachinko',
+  modal('Version 1.9.3','Tamaya Pachinko',
     '<p>Four original Japanese-style cabinets. All play is for virtual balls only.</p>'+
     '<p class="fine">Pachinko art by OpenAI imagegen. Original music, mechanical samples and victory cue by Sound. Metallic impacts respond to ball collisions.</p>'+
     '<p class="fine" id="serviceInfo"></p>'+
@@ -427,7 +437,7 @@ function matchDisplay(){
   if(!c.hidden)c.textContent=diff>0?Math.min(3,Math.ceil(diff)):'GO!';
   put('clock',clockText(total));
   $('clock').classList.toggle('short',total<10);
-  put('stageLabel',diff>0?'Get ready':r.localComplete?'Verifying scores':r.settling?'Counting final catches':r.balance===0?'Out of shots':'Highest score wins');
+  put('stageLabel',diff>0?'Get ready':r.localComplete?(online.reporting?'Saving records':'Verifying scores'):r.settling?'Counting final catches':r.balance===0?'Out of shots':'Highest score wins');
   for(const [i,p] of r.standings(pools.shownPoints).entries()){
     const row=$('seat'+p.id);
     if(row.style.order!==String(i))row.style.order=i;
@@ -667,6 +677,8 @@ async function boot(){
   $('trial').onclick=()=>finishTrial();
   }
   online=new Online({rooms:data=>player.rooms(data),scoreTag:player.scoreTag,
+    records:back=>recordPage(true,back),
+    record:(i,score,win)=>recordFinish(player.matchRecords,i,score,win),
     flush:()=>{pools.nextRead=0;persist()},revealing:()=>pools.animating,prefs,savePrefs,index:()=>current,dragonBonus:()=>pools.rushPaused,modal,hide,enter:enterMatch,exit:exitMatch,event});
   addEventListener('pagehide',()=>online.leave());
   boardAppearance(false);bind();initialised=true;refresh();

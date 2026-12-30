@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Race,validRules,MAX_PLAYERS,clockText} from '../web/race.mjs';
 import {basePool} from '../web/progressive.mjs';
+import {matchTable,recordFinish} from '../web/records.mjs';
 import {MATCH_PROTOCOL,MatchRoom} from '../web/match-room.mjs';
 
 // Reliable, ordered links with separately cloned messages. The same transport
@@ -53,6 +54,19 @@ function hall(t,count,rules={tray:9,seconds:10},index=0){
   t.after(()=>{for(const r of rooms)r.leave()});
   return {host,rooms,drain,join,ready,start,play};
 }
+test('match history distinguishes zero from unplayed and weights win rate by games played',()=>{
+  const records=Array.from({length:4},()=>({played:0,wins:0,highest:0}));
+  recordFinish(records,0,6000,true);
+  recordFinish(records,0,10,false);
+  recordFinish(records,0,12,false);
+  recordFinish(records,1,0,false);
+  const html=matchTable(records);
+  assert.ok(html.includes('<td>3</td><td>1</td><td>33.3%</td><td>6,000</td>'));
+  assert.ok(html.includes('<td>1</td><td>0</td><td>0%</td><td>0</td>'));
+  assert.ok(html.includes('<td>0</td><td>0</td><td>—</td><td>—</td>'));
+  assert.ok(html.includes('All machines</th><td>4</td><td>1</td><td>25%</td><td>6,000</td>'));
+});
+
 test('settings enforce integer limits and per-match countdown, tray and replay bounds',()=>{
   for(const r of [null,{tray:1,seconds:9},{tray:1,seconds:1801},{tray:0,seconds:10},{tray:1.2,seconds:11},{tray:10000,seconds:20},{tray:12,seconds:NaN}])assert.equal(validRules(r),false);
   assert.equal(clockText(1800),'30:00');
@@ -105,11 +119,15 @@ for(const index of [0,1,2,3])test('machine '+index+' verifies all eight standing
   host.backToLobby();drain();
   for(const r of rooms){assert.equal(r.race,null);assert.equal(r.mode,'lobby')}
 });
-test('all eight peers require server-verified awards before ranking, including a draw at the buzzer',t=>{
+test('all eight peers require server-verified awards before ranking, including a draw at the buzzer',async t=>{
   const {host,rooms,start,play,drain}=hall(t,8,{tray:35,seconds:17},2);
   const roundKey='e'.repeat(32);
   t.mock.method(crypto,'getRandomValues',a=>{a[0]=5;return a});
-  for(const room of rooms)room.api.rooms=()=>{};
+  const reports=[];
+  for(const room of rooms)room.api.rooms=async data=>{
+    reports.push([room.id,data]);
+    return {ok:true,confirmed:room.host};
+  };
   host.jackpots={key:'d'.repeat(32),roundKey,meters:basePool()};
   start();
   play(27000,true,30);
@@ -133,7 +151,17 @@ test('all eight peers require server-verified awards before ranking, including a
   }
   for(const r of rooms.slice(0,7))r.checkEnd();
   drain();assert.equal(host.mode,'race');
-  rooms[7].checkEnd();drain();
+  rooms[7].checkEnd();
+  await Promise.resolve();drain();
+  await Promise.resolve();drain();
+  assert.equal(reports.length,8);
+  assert.equal(reports.at(-1)[0],0);
+  for(const [,report] of reports){
+    assert.equal(report.cabinet,2);
+    assert.equal(report.roundKey,roundKey);
+    assert.equal(report.results.length,8);
+    assert.ok(report.results.every(p=>p.regular===18));
+  }
   for(const r of rooms){
     assert.equal(r.mode,'results',r.reason);
     assert.deepEqual(r.final,host.final);
@@ -147,6 +175,40 @@ test('all eight peers require server-verified awards before ranking, including a
     assert.equal(r.race.score,0);
   }
 });
+test('a lost reply and a departure after all replays agree do not change the finish or record it twice',async t=>{
+  const {host,rooms,start,play,drain}=hall(t,3);
+  const key='8'.repeat(32),scores={key,rows:host.members.map(({id,tag})=>({id,tag,events:1,misses:0,draws:0,points:0}))};
+  host.jackpots={key:'1'.repeat(32),roundKey:key,meters:{...basePool(),scores}};
+  let release,attempts=0;
+  const calls=[];
+  for(const r of rooms){
+    r.api.record=(...values)=>calls.push([r.id,...values]);
+    r.api.rooms=async data=>{
+      assert.equal(data.results.length,3);
+      if(!r.host)return {ok:true,confirmed:false};
+      if(!attempts++)return await new Promise(resolve=>{release=resolve});
+      return {ok:true,confirmed:true};
+    };
+  }
+  start();play(19500,false);
+  for(const r of rooms){
+    assert.ok(r.race.acceptScores(host.jackpots.meters));
+    r.checkEnd();
+  }
+  await Promise.resolve();drain();
+  assert.equal(attempts,1);
+  rooms[2].leave();drain();
+  release(undefined);await Promise.resolve();await Promise.resolve();
+  play(21500,false);await Promise.resolve();drain();
+  assert.equal(host.mode,'results');
+  assert.deepEqual(host.final,rooms[1].final);
+  assert.equal(host.final.length,3);
+  assert.equal(host.members.length,2);
+  assert.ok(host.final.every(p=>p.rank===1));
+  host.checkEnd();rooms[1].checkEnd();
+  assert.deepEqual(calls,[[0,0,0,false],[1,0,0,false]]);
+});
+
 test('losing a guest leaves a running match intact and permits a new guest between rounds',t=>{
   const {host,rooms,start,play,drain,join}=hall(t,4);
   start();play(3500);rooms[1].leave();drain();

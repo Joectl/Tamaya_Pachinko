@@ -3,7 +3,7 @@ import {validPool} from './progressive.mjs';
 import {MACHINES} from './machines.mjs';
 
 // Match transport is versioned separately from the hall's draw protocol.
-export const MATCH_PROTOCOL=13;
+export const MATCH_PROTOCOL=14;
 export const prefix='tamaya-pachi-v'+MATCH_PROTOCOL+'-';
 export const cleanName=v=>Array.from(String(v).replace(/[^\p{L}\p{N} ._'\-]/gu,'').trim()).slice(0,16).join('').trimEnd();
 const now=()=>performance.now();
@@ -141,7 +141,7 @@ export class MatchRoom{
       }
       if(!link.joined)throw Error(badRoom);
       if(m.t==='scored'){
-        if(this.mode==='race'&&m.round===this.round&&m.seed===this.race.seed){
+        if(this.mode==='race'&&m.round===this.round&&m.seed===this.race.seed&&m.seats===this.lineup()){
           link.scored=true;this.checkEnd();
         }
         return;
@@ -175,7 +175,7 @@ export class MatchRoom{
         if(m.t==='left'){
           if(!m.id||m.id===this.id||!this.race.remotes.has(m.id))throw Error(badRoom);
           this.members=this.members.filter(p=>p.id!==m.id);
-          this.race.drop(m.id);this.checkEnd();return;
+          this.race.drop(m.id);this.resetReports();this.checkEnd();return;
         }
         if(m.t==='finish'){this.verified=true;this.checkEnd();return}
       }
@@ -220,8 +220,8 @@ export class MatchRoom{
     this.begin(number,when);
   }
   begin(number,start){
-    this.mode='race';this.round++;this.verified=false;this.confirmed=false;
-    for(const link of this.links.values())link.scored=false;
+    this.mode='race';this.round++;this.verified=false;
+    this.resetReports();
     for(const p of this.members)p.ready=p.id===0;
     this.api.hide();
     const send=frame=>{
@@ -242,15 +242,39 @@ export class MatchRoom{
     const wasDone=r.localComplete;
     r.advance(time,firing,power,this.api.dragonBonus?.());
     if(!wasDone&&r.localComplete)this.api.flush?.();
-    if(time-r.start>(r.duration+32)*1000){
+    if(time-r.start>(r.duration+43)*1000){
       if(this.host){
         for(const [id,remote] of r.remotes){
           if(this.mode!=='race')return;
           if(!remote.done&&this.links.has(id))this.lost(this.links.get(id),'Timed out');
         }
-        if(this.mode==='race'&&r.roundKey){this.fail('The hall could not verify all match awards. No winner was declared.');return}
+        if(this.mode==='race'&&r.roundKey){this.fail('The hall could not confirm the match result. Check your connection and try again.');return}
       }else if(!this.verified){this.fail('The owner did not finish the round in time.');return}
     }
+    this.checkEnd();
+  }
+  lineup(){
+    return this.members.map(p=>p.id).sort().join('');
+  }
+  resetReports(){
+    this.reported=false;this.confirmed=false;this.reporting=null;this.nextAttempt=0;this.finalizing=false;
+    for(const link of this.links.values())link.scored=false;
+  }
+  async report(){
+    const race=this.race,seats=this.lineup();
+    this.reporting=seats;
+    if(this.host)this.finalizing=true;
+    const results=race.standings().filter(p=>!p.left).map(({id,regular})=>({id,regular}));
+    let reply;
+    try{
+      reply=await this.api.rooms({op:'report',roomKey:this.jackpots.key,roundKey:race.roundKey,cabinet:this.index,results});
+    }catch{} // A lost response can be retried with the same round and seat.
+    if(this.mode!=='race'||this.race!==race||this.reporting!==seats)return;
+    this.reporting=null;
+    if(!reply?.ok||(this.host&&!reply.confirmed)){
+      this.nextAttempt=now()+750;return;
+    }
+    this.reported=true;
     this.checkEnd();
   }
   checkEnd(){
@@ -261,9 +285,16 @@ export class MatchRoom{
       if(this.api.revealing?.()&&!document.hidden&&now()-this.race.start<(this.race.duration+25)*1000)return;
       if(this.host){
         if([...this.links.values()].some(l=>!l.scored))return;
-      }else if(!this.confirmed){
+      }
+      // Guests file first. The owner's matching report commits all records
+      // before any results screen, lobby change or rematch can occur.
+      if(!this.reported){
+        if(!this.reporting&&now()>=this.nextAttempt)this.report();
+        return;
+      }
+      if(!this.host&&!this.confirmed){
         this.confirmed=true;
-        this.send(this.links.get(0),{t:'scored',round:this.round,seed:this.race.seed});
+        this.send(this.links.get(0),{t:'scored',round:this.round,seed:this.race.seed,seats:this.lineup()});
       }
     }
     if(!this.host&&!this.verified)return;
@@ -272,7 +303,11 @@ export class MatchRoom{
     this.final=this.race.standings();
     const top=this.final.filter(p=>p.rank===1);
     if(top.length===1)this.members.find(p=>p.id===top[0].id).wins++;
-    this.render();
+    this.api.record?.(this.index,this.final.find(p=>p.id===this.id).score,top.length===1&&top[0].id===this.id);
+    if(this.host&&this.members.length!==this.links.size+1){
+      this.members=this.members.filter(p=>p.id===0||this.links.has(p.id));
+      this.sync();
+    }else this.render();
   }
   backToLobby(){
     if(!this.host||this.mode!=='results')return;
@@ -284,10 +319,14 @@ export class MatchRoom{
     this.links.delete(link.id);clearInterval(link.loop);
     try{link.channel.close()}catch{}
     if(!this.host){this.fail(why);return}
+    // Once the owner posts the agreed finish, a dropped connection can
+    // only affect the next round. A retry must send that same finish.
+    if(this.mode==='race'&&this.finalizing)return;
     this.members=this.members.filter(p=>p.id!==link.id);
     if(this.mode==='race'){
       if(this.members.length<2){this.fail('The last guest left. This round has no winner.');return}
       this.race.drop(link.id);
+      this.resetReports();
       this.broadcast({t:'left',id:link.id,round:this.round});
       this.checkEnd();
     }else if(this.mode==='lobby'||this.mode==='results')this.sync();

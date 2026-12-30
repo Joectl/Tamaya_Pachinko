@@ -84,7 +84,7 @@ export const player={
   async start(initial,takeover){
     const data=await post({action:'start',initial,takeover,run});
     if(!data.error&&data.save){
-      this.initial=data.save;this.scoreTag=data.scoreTag;
+      this.initial=data.save;this.scoreTag=data.scoreTag;this.matchRecords=data.matchRecords;
       revision=data.revision;live=true;lease=Date.now()+21000;heartbeat=Date.now()+7500;
     }
     return data;

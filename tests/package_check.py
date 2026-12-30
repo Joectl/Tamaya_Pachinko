@@ -8,7 +8,7 @@ from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT.parent/'output'/'Pachinko'
 import sys
-if '--versioned' in sys.argv: OUT=OUT/'1.9.2'
+if '--versioned' in sys.argv: OUT=OUT/'1.9.3'
 NODE='5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5'
 
 def checksum(f):
@@ -112,7 +112,7 @@ def main():
         assert all(s in z.read('How-to-play.txt') for s in [b'1.95%',b'7.25%',b'10.80%',b'0.783%'])
         assert b'pause the rush countdown' in z.read('How-to-play.txt')
         assert b'999' in z.read('How-to-play.txt') and all(x in z.read('How-to-play.txt') for x in [b'000',b'007',b'405'])
-        assert all(s in z.read('How-to-play.txt') for s in [b'1.9.2',b'20.37%',b'19.02%',b'776',b'778'])
+        assert all(s in z.read('How-to-play.txt') for s in [b'1.9.3',b'20.37%',b'19.02%',b'776',b'778'])
         assert len([s for s in z.namelist() if s.startswith('Notices/')])==5
         print('Player ZIP passed. Matching x64 executable, instructions and five license notices.',flush=True)
     tmp=ROOT/'build/checks'

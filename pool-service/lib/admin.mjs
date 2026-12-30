@@ -1,3 +1,4 @@
+import {matchRecords} from './rooms.mjs';
 import {isAdmin} from './auth.mjs';
 import {diagnostics} from './diagnostics.mjs';
 import {JP_BASE,EXJP_BASE,validPool} from './progressive.mjs';
@@ -37,7 +38,7 @@ async function details(db,id){
   });
   const history=(a?.history||[]).map(({board,stage,kind,value,time,reels,duel,points})=>
     ({board,stage,kind,value,time,reels,duel:duel===true,points:points===true}));
-  return {account:profile(p),machines,history,chances:a?.chances??0,earned:a?.earned??0,matchPoints:a?.matchPoints??0,
+  return {account:profile(p),machines,matchRecords:await matchRecords(db,id),history,chances:a?.chances??0,earned:a?.earned??0,matchPoints:a?.matchPoints??0,
     jpWins:a?.jpWins??0,exWins:a?.exWins??0};
 }
 const readPool=db=>db.prepare('SELECT state,version FROM pools WHERE id=1').first();

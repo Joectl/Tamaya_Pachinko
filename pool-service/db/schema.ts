@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const pools = sqliteTable("pools", {
   id: integer("id").primaryKey(),
@@ -30,6 +30,22 @@ export const matchPots = sqliteTable("match_pots", {
   writer: text("writer").notNull(),
   updated: integer("updated").notNull(),
 });
+
+// Each authenticated seat reports the replay. Only rounds confirmed by
+// all finishers are included in the player's machine records.
+export const matchResults = sqliteTable("match_results", {
+  player: text("player").notNull(),
+  room: text("room").notNull(),
+  round: text("round").notNull(),
+  seat: integer("seat").notNull(),
+  cabinet: integer("cabinet").notNull(),
+  score: integer("score").notNull(),
+  won: integer("won").notNull(),
+  report: text("report"),
+}, table => [
+  uniqueIndex("match_player_round").on(table.player, table.room, table.round),
+  uniqueIndex("match_round_seat").on(table.room, table.round, table.seat),
+]);
 
 export const seats = sqliteTable("seats", {
   id: text("id").primaryKey(),

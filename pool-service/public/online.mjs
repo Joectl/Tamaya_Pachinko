@@ -13,7 +13,7 @@ const printable=x=>x.slice(0,4)+'-'+x.slice(4);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const netFailure='The room service could not be reached. Check your connection or try again later.';
 const messages={
-  'peer-unavailable':'This room is unavailable. Refresh the list or check the code. Everyone needs version 1.9.2.',
+  'peer-unavailable':'This room is unavailable. Refresh the list or check the code. Everyone needs version 1.9.3.',
   'unavailable-id':'That room code is already taken. Please create another room.',
   'browser-incompatible':'This browser could not start a match. Open the game in a current browser that supports WebRTC.',
   'webrtc':'The peer connection failed. One of the networks may block WebRTC.',
@@ -75,7 +75,7 @@ export class Online extends MatchRoom{
     const btn=$('readyNow')||$('again');
     if(btn){btn.disabled=true;btn.textContent='Preparing jackpots…'}
     try{
-      const result=await this.api.rooms({op:'begin',roomKey:key,roundKey,roster});
+      const result=await this.api.rooms({op:'begin',roomKey:key,roundKey,roster,cabinet:this.index});
       if(this.generation!==generation)return;
       this.preparing=false;
       if(!this.canStart||this.revision!==revision||this.editing||this.members.length!==roster.length||
@@ -111,6 +111,7 @@ export class Online extends MatchRoom{
       '<button id="makeRoom" class="action">'+icon('online')+'Create room</button></div>'+
       '<div class="roomAction" id="guestFields" hidden><label class="nameForm">Room code<input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX" maxlength="12" spellcheck="false"></label>'+
       '<button id="joinRoom" class="action">Join room</button></div>'+warning+
+      '<button id="netRecords" class="textAction">'+icon('trophy')+'My match records</button>'+
       '<p class="fine">Free shots. Each room starts with a copy of the solo jackpots. Rematches keep the room totals. JP Chance and EXJP Chance awards add to your match score.</p>'+note+'</div>',()=>this.leave());
     const tabs=['browseMatch','newMatch','findMatch'],fields=['publicFields','hostFields','guestFields'];
     const tab=i=>{
@@ -121,6 +122,7 @@ export class Online extends MatchRoom{
       if(i===2)$('code').focus();
     };
     tabs.forEach((id,i)=>$(id).onclick=()=>tab(i));
+    $('netRecords').onclick=()=>{this.stopBrowse();this.api.records(()=>this.menu())};
     $('refreshRooms').onclick=()=>this.browse();
     $('makeRoom').onclick=()=>this.connect('host');
     $('joinRoom').onclick=()=>this.connect('guest');

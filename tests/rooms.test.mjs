@@ -204,13 +204,57 @@ test('every chance tier is paid once to its room seat and never to the solo tray
   assert.deepEqual(delayed.meters.scores,rematch.meters.scores);
 });
 
+test('authenticated finishers save one per-machine result even on retries and tied rematches',async t=>{
+  const {host,guest}=await directory(t);
+  const roomKey='a'.repeat(32),roster=[{id:0,tag:host.tag},{id:3,tag:guest.tag}];
+  const read=async who=>(await who({action:'start'})).matchRecords;
+  const empty={played:0,wins:0,highest:0};
+  assert.deepEqual(await read(host),[empty,empty,empty,empty]);
+  const begin=async (key,cabinet)=>{
+    const roundKey=key.repeat(32);
+    await host({op:'begin',roomKey,roundKey,roster,cabinet});
+    for(const who of [host,guest]){
+      const {save,revision}=await who({action:'start'});
+      save.account.roomKeys=[roomKey];save.account.roomRounds=[roundKey];save.account.pending='!mmmm';
+      save.account.matchRecords=[{played:500,wins:500,highest:999999}];
+      assert.equal((await who({action:'save',save,revision,ticket:randomUUID()})).wallet,1000);
+    }
+    return (a,b)=>({op:'report',roomKey,roundKey,cabinet,results:[{id:0,regular:a},{id:3,regular:b}]});
+  };
+  const first=await begin('b',1);
+  for(const input of [first(-1,3),first(10000,3),first(3.2,2),{...first(1,0),cabinet:2},
+    {...first(1,0),results:[{id:0,regular:8},{id:0,regular:0}]},
+    {...first(1,0),results:[{id:3,regular:8}]},{...first(1,0),roundKey:roomKey}]){
+    assert.equal((await guest(input)).error,'invalid');
+  }
+  assert.equal((await guest({...first(28,3),run:randomUUID()})).error,'stale');
+  const report=first(28,3);
+  assert.deepEqual(await guest({...report,won:1,score:999999,player:'owner'}),{ok:true,confirmed:false});
+  assert.equal((await host(first(27,3))).error,'busy');
+  assert.deepEqual((await read(guest))[1],empty);
+  assert.deepEqual((await read(host))[1],empty);
+  for(const who of [host,guest,host])assert.deepEqual(await who(report),{ok:true,confirmed:true});
+  assert.deepEqual((await read(host))[1],{played:1,wins:1,highest:28});
+  assert.deepEqual((await read(guest))[1],{played:1,wins:0,highest:3});
+  const replay=await begin('c',1);
+  assert.equal((await host(report)).error,'invalid');
+  await guest(replay(15,15));assert.ok((await host(replay(15,15))).confirmed);
+  const other=await begin('d',2);
+  await guest(other(0,50));assert.ok((await host(other(0,50))).confirmed);
+  const abandoned=await begin('e',0);
+  await guest(abandoned(0,300));
+  await begin('f',0);
+  assert.deepEqual(await read(host),[empty,{played:2,wins:1,highest:28},{played:1,wins:0,highest:0},empty]);
+  assert.deepEqual(await read(guest),[empty,{played:2,wins:0,highest:15},{played:1,wins:1,highest:50},empty]);
+});
+
 // These launch sequences earn one real chance per player on each cabinet.
 for(const [board,seed,power] of [[0,4,7],[1,7,0],[2,5,30],[3,6,33]]){
   test('cabinet '+board+' reconciles both scoreboards with the room receipts',async t=>{
     const {host,guest}=await directory(t);
     const roomKey='d'.repeat(32),roundKey='e'.repeat(32);
     const roster=[{id:0,tag:host.tag},{id:1,tag:guest.tag}];
-    await host({op:'begin',roomKey,roundKey,roster});
+    await host({op:'begin',roomKey,roundKey,roster,cabinet:board});
     const packets=[[],[]],points=[];
     const games=roster.map(({id})=>new Race(board,seed,0,m=>packets[id].push(m),null,
       {tray:35,seconds:17},roster,id,roundKey));
@@ -234,7 +278,16 @@ for(const [board,seed,power] of [[0,4,7],[1,7,0],[2,5,30],[3,6,33]]){
       assert.equal(game.score,game.mine.prizes+points[game.self]);
       assert.equal(game.balance,35-game.mine.shots);
     }
-    assert.deepEqual(games[0].standings(),games[1].standings());
+    const standings=games[0].standings();
+    assert.deepEqual(standings,games[1].standings());
+    const final={op:'report',roomKey,roundKey,cabinet:board,results:standings.map(({id,regular})=>({id,regular}))};
+    assert.ok((await guest(final)).ok);
+    assert.ok((await host(final)).confirmed);
+    for(const p of standings){
+      const saved=await [host,guest][p.id]({action:'start'});
+      assert.deepEqual(saved.matchRecords[board],{played:1,wins:Number(p.score>standings[1].score),highest:p.score});
+      assert.equal(saved.save.wallet,1000);
+    }
   });
 }
 
